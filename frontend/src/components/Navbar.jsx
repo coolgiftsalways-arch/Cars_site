@@ -18,14 +18,16 @@ gsap.registerPlugin(ScrollTrigger);
 
 const links = [
   { label: "HOME", href: "/" },
-  { label: "BIKES", href: "/shop?vehicle=bike" },
-  { label: "CARS", href: "/shop?vehicle=car" },
-  { label: "CYCLES", href: "/shop?vehicle=cycle" },
+  { label: "BIKES", href: "/bikes" },
+  { label: "CARS", href: "/cars" },
+  { label: "CYCLES", href: "/cycles" },
 ];
 
 // Which link is highlighted for the current page.
 function activeFor(location) {
   if (location.pathname === "/") return "HOME";
+  const page = { "/bikes": "BIKES", "/cars": "CARS", "/cycles": "CYCLES" }[location.pathname];
+  if (page) return page;
   const vehicle = new URLSearchParams(location.search).get("vehicle");
   return { bike: "BIKES", car: "CARS", cycle: "CYCLES" }[vehicle] || "";
 }

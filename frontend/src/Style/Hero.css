@@ -775,59 +775,6 @@ body {
 }
 
 /* =====================================
-   FOOTER
-===================================== */
-
-.ag-footer {
-     width: min(1500px, 91%);
-     min-height: 130px;
-
-     margin: auto;
-
-     display: grid;
-     grid-template-columns: 1fr 1fr 1fr;
-     align-items: center;
-     gap: 15px;
-
-     position: relative;
-     padding: 30px 0 55px;
-}
-
-.footer-logo {
-     font-size: 16px;
-     font-weight: 900;
-     letter-spacing: -.7px;
-}
-
-.footer-logo span {
-     color: var(--ag-lime);
-}
-
-.ag-footer p,
-.back-top {
-     color: #8d9587;
-
-     font-family: 'DM Mono', monospace;
-     font-size: 8px;
-     letter-spacing: 1px;
-
-     text-align: center;
-}
-
-.back-top {
-     text-align: right;
-}
-
-.ag-footer small {
-     position: absolute;
-     bottom: 17px;
-     left: 0;
-
-     color: #5e6659;
-     font-size: 7px;
-}
-
-/* =====================================
    TABLET
 ===================================== */
 
@@ -1063,17 +1010,6 @@ body {
 
      .closing-banner h2 {
           font-size: clamp(57px, 14vw, 90px);
-     }
-
-     /* FOOTER */
-
-     .ag-footer {
-          grid-template-columns: 1fr 1fr;
-          padding-bottom: 58px;
-     }
-
-     .ag-footer p {
-          display: none;
      }
 }
 
