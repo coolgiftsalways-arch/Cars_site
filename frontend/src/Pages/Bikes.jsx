@@ -1,21 +1,17 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Heart,
-  ShoppingCart,
   ChevronRight,
   ChevronLeft,
-  Star,
 } from "lucide-react";
 
 import "../Style/Bikes.css";
 import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
-import UpiPrice from "../components/UpiPrice";
+import PosterCard from "../components/PosterCard";
 
 function Bikes() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("Popularity");
-  const [wishlist, setWishlist] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [toast, setToast] = useState("");
 
@@ -64,13 +60,6 @@ function Bikes() {
     setTimeout(() => setToast(""), 2500);
   };
 
-  const toggleWishlist = (id) => {
-    setWishlist((previous) =>
-      previous.includes(id)
-        ? previous.filter((item) => item !== id)
-        : [...previous, id],
-    );
-  };
 
   const { addToCart, buyNow } = useShopActions(showToast);
 
@@ -170,103 +159,9 @@ function Bikes() {
 
         {/* PRODUCT GRID */}
 
-        <div className="ag-bikes-grid">
-          {displayedProducts.map((product) => (
-            <article className="ag-bike-product-card" key={product.id}>
-              {/* VIDEO */}
-
-              <div className="ag-bike-video-wrapper">
-                {product.video ? (
-                  <video
-                    src={product.video}
-                    className="ag-bike-product-video"
-                    controls
-                    muted
-                    playsInline
-                    preload="metadata"
-                    poster={product.image || "/Hero/hero-bg.png"}
-                    onError={(e) => {
-                      e.currentTarget.style.background =
-                        "linear-gradient(135deg,#171c14,#080a08)";
-                    }}
-                  />
-                ) : (
-                  <Link to={`/product/${product.slug}`} aria-label={product.name}>
-                    <img
-                      src={product.image || "/Hero/hero-bg.png"}
-                      alt={product.name}
-                      className="ag-bike-product-video"
-                      loading="lazy"
-                    />
-                  </Link>
-                )}
-
-                {product.discount > 0 && (
-                  <span className="ag-bike-discount">-{product.discount}%</span>
-                )}
-
-                <button
-                  className={`ag-bike-wishlist ${
-                    wishlist.includes(product.id) ? "selected" : ""
-                  }`}
-                  onClick={() => toggleWishlist(product.id)}
-                  aria-label="Add to wishlist"
-                >
-                  <Heart
-                    fill={
-                      wishlist.includes(product.id) ? "currentColor" : "none"
-                    }
-                  />
-                </button>
-              </div>
-
-              {/* PRODUCT DETAILS */}
-
-              <div className="ag-bike-product-details">
-                {product.reviews > 0 && (
-                  <div className="ag-bike-rating">
-                    <Star fill="#ffd52a" stroke="#ffd52a" />
-                    <span>{product.rating}</span>
-                    <small>({product.reviews})</small>
-                  </div>
-                )}
-
-                <p className="ag-bike-product-category">{product.category}</p>
-
-                <h3>
-                  <Link to={`/product/${product.slug}`}>{product.name}</Link>
-                </h3>
-
-                <div className="ag-bike-prices">
-                  <span>₹{product.price.toLocaleString("en-IN")}</span>
-
-                  {product.oldPrice > 0 && (
-                    <del>₹{product.oldPrice.toLocaleString("en-IN")}</del>
-                  )}
-                </div>
-
-                <UpiPrice price={product.price} />
-
-                <div className="ag-bike-product-actions">
-                  <button
-                    className="ag-bike-add-cart"
-                    onClick={() => addToCart(product)}
-                    disabled={!product.inStock}
-                  >
-                    <ShoppingCart />
-                    {product.inStock ? "Add to Cart" : "Sold Out"}
-                  </button>
-
-                  <button
-                    className="ag-bike-buy-now"
-                    onClick={() => buyNow(product)}
-                    disabled={!product.inStock}
-                  >
-                    Buy Now
-                  </button>
-                </div>
-              </div>
-            </article>
+        <div className="ag-bikes-grid pc-grid">
+          {displayedProducts.map((product, index) => (
+            <PosterCard key={product.id} item={product} index={index} onAdd={addToCart} onBuy={buyNow} />
           ))}
         </div>
 

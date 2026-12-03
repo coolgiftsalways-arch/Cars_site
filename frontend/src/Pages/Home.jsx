@@ -7,8 +7,6 @@ import {
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
-  ShoppingCart,
-  Star,
   Truck,
   Check,
 } from "lucide-react";
@@ -16,7 +14,7 @@ import {
 import "../Style/Home.css";
 import { useCart } from "../context/CartContext";
 import { useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
-import UpiPrice from "../components/UpiPrice";
+import PosterCard from "../components/PosterCard";
 
 const categories = [
   {
@@ -64,8 +62,6 @@ const benefits = [
     description: "We're here whenever you need us.",
   },
 ];
-
-const formatPrice = (price) => `₹${price.toLocaleString("en-IN")}`;
 
 // Which products each filter button shows ("universal" items fit every vehicle).
 const FILTER_VEHICLE = { BIKES: "bike", CARS: "car", CYCLES: "cycle" };
@@ -194,93 +190,9 @@ function Home() {
           </span>
         </div>
 
-        <div className="ag-product-grid">
-          {filteredProducts.map((product) => (
-            <article className="ag-product-card" key={product.id}>
-              <div className="ag-product-image">
-                {product.badge && <span className="ag-product-tag">{product.badge}</span>}
-
-                {product.discount > 0 && (
-                  <span className="ag-product-discount">{product.discount}% OFF</span>
-                )}
-
-                <Link to={`/product/${product.slug}`} aria-label={product.name}>
-                  {product.image || !product.video ? (
-                    <img
-                      src={product.image || "/Hero/hero-bg.png"}
-                      alt={product.name}
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
-                  ) : (
-                    <video src={`${product.video}#t=0.5`} muted playsInline preload="metadata" />
-                  )}
-                </Link>
-
-                <button
-                  className="ag-product-quick-add"
-                  onClick={() => addToCart(product)}
-                  disabled={!product.inStock}
-                  aria-label={`Add ${product.name} to cart`}
-                >
-                  <ShoppingCart size={18} />
-                </button>
-              </div>
-
-              <div className="ag-product-info">
-                <span className="ag-product-category">{product.category}</span>
-
-                <h3>
-                  <Link to={`/product/${product.slug}`}>{product.name}</Link>
-                </h3>
-
-                {product.reviews > 0 && (
-                  <div className="ag-product-rating">
-                    <span className="ag-stars">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <Star
-                          key={star}
-                          size={12}
-                          fill={star <= Math.round(product.rating) ? "currentColor" : "none"}
-                        />
-                      ))}
-                    </span>
-
-                    <strong>{product.rating}</strong>
-                    <span>({product.reviews})</span>
-                  </div>
-                )}
-
-                <div className="ag-product-price">
-                  <strong>{formatPrice(product.price)}</strong>
-                  {product.oldPrice > 0 && <del>{formatPrice(product.oldPrice)}</del>}
-                </div>
-
-                <UpiPrice price={product.price} />
-
-                <div className="ag-product-actions">
-                  <button
-                    className="ag-add-cart-btn"
-                    onClick={() => addToCart(product)}
-                    disabled={!product.inStock}
-                  >
-                    <ShoppingBag size={15} />
-                    {product.inStock ? "ADD TO CART" : "SOLD OUT"}
-                  </button>
-
-                  <button
-                    className="ag-buy-now-btn"
-                    onClick={() => buyNow(product)}
-                    disabled={!product.inStock}
-                  >
-                    BUY NOW
-                    <ArrowUpRight size={15} />
-                  </button>
-                </div>
-              </div>
-            </article>
+        <div className="ag-product-grid pc-grid">
+          {filteredProducts.map((product, index) => (
+            <PosterCard key={product.id} item={product} index={index} onAdd={addToCart} onBuy={buyNow} />
           ))}
         </div>
 

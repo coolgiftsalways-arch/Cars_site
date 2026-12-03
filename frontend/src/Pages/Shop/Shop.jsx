@@ -123,9 +123,9 @@ export default function Shop() {
       ) : result?.items.length ? (
         <>
           <p className="sf-muted sf-count">{result.total} product{result.total === 1 ? "" : "s"}</p>
-          <div className="sf-grid">
-            {result.items.map((product) => (
-              <ProductCard key={product.id} product={product} />
+          <div className="sf-grid pc-grid">
+            {result.items.map((product, index) => (
+              <ProductCard key={product.id} product={product} index={(page - 1) * 12 + index} />
             ))}
           </div>
           {result.pages > 1 && (

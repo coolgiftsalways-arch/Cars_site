@@ -14,6 +14,7 @@ export function toCard(product) {
     id: product.id,
     slug: product.slug,
     name: product.name,
+    description: product.shortDescription || "",
     category: product.category?.name || `${VEHICLE_LABEL[product.vehicleType] || ""} Accessories`.trim(),
     vehicleType: product.vehicleType,
     price: product.price,

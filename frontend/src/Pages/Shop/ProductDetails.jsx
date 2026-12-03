@@ -292,9 +292,9 @@ export default function ProductDetails() {
           <div className="sf-section-head">
             <h2 className="sf-title">You may also like</h2>
           </div>
-          <div className="sf-grid">
-            {related.map((item) => (
-              <ProductCard key={item.id} product={item} />
+          <div className="sf-grid pc-grid">
+            {related.map((item, index) => (
+              <ProductCard key={item.id} product={item} index={index} />
             ))}
           </div>
         </section>
