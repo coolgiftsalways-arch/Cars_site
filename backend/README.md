@@ -16,6 +16,20 @@ npm run dev               # http://localhost:5000
 
 Run the frontend (`cd frontend && npm run dev`) — Vite proxies `/api` and `/uploads` to port 5000.
 
+### Photos and videos (Cloudinary)
+
+Without Cloudinary keys, uploads are saved in `backend/uploads` — fine for local work.
+For deploying, set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`
+(cloudinary.com → Dashboard → API Keys). New uploads then go to Cloudinary and the database
+stores their `https://res.cloudinary.com/...` URLs. To move files you already uploaded:
+
+```bash
+npm run uploads:cloudinary
+```
+
+It uploads every `/uploads/...` file that products, categories and past orders use and
+rewrites those paths. It is safe to run twice and leaves the local files in place.
+
 ## How payment works
 
 1. `POST /api/orders/quote` — cart → live prices for both options (`options.upi`, `options.cod`).

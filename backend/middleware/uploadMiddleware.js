@@ -1,11 +1,13 @@
-// Admin uploads: product photos + videos, category images. Files are saved
-// to backend/uploads and served from /uploads/<file> (videos stream with
-// Range requests, so they can be skipped through without downloading).
+// Admin uploads: product photos + videos, category images.
+// multer first saves each file to backend/uploads; finishUploads then either
+// moves it to Cloudinary (when configured) or keeps it there, served from
+// /uploads/<file> (videos stream with Range requests). See services/mediaStorage.js.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import multer from "multer";
+import { storeFiles } from "../services/mediaStorage.js";
 import { badRequest } from "../utils/apiResponse.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,7 +30,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  // The biggest allowed file; images are held to MAX_IMAGE_MB by checkUploadSizes.
+  // The biggest allowed file; images are held to MAX_IMAGE_MB by finishUploads.
   limits: { fileSize: MAX_VIDEO_MB * 1024 * 1024, files: 11 },
   fileFilter: (req, file, cb) => {
     if (extensionFor(file)) return cb(null, true);
@@ -52,17 +54,26 @@ export const productMedia = upload.fields([
 
 const allFiles = (req) => (req.file ? [req.file] : Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat());
 
-// Rejects (and deletes) any image over MAX_IMAGE_MB. Use after productMedia / upload.single.
-export function checkUploadSizes(req, res, next) {
+// Use after productMedia / upload.single: rejects (and deletes) any image over
+// MAX_IMAGE_MB, then stores the files (Cloudinary or local disk).
+export async function finishUploads(req, res, next) {
   const files = allFiles(req);
   const tooBig = files.find((file) => !isVideoField(file) && file.size > MAX_IMAGE_MB * 1024 * 1024);
-  if (!tooBig) return next();
-  for (const file of files) fs.rm(file.path, { force: true }, () => {});
-  next(badRequest(`Each image must be ${MAX_IMAGE_MB} MB or smaller ("${tooBig.originalname}" is too big).`));
+  if (tooBig) {
+    for (const file of files) fs.rm(file.path, { force: true }, () => {});
+    throw badRequest(`Each image must be ${MAX_IMAGE_MB} MB or smaller ("${tooBig.originalname}" is too big).`);
+  }
+  try {
+    await storeFiles(files, isVideoField);
+  } catch (error) {
+    console.error("Upload to Cloudinary failed:", error?.message || error);
+    throw badRequest(`Upload failed: ${error?.message || "Cloudinary did not accept the file"}. Please try again.`);
+  }
+  next();
 }
 
-// "/uploads/<name>" for every uploaded file of one field ("images", "videos", "image").
+// Stored URL for every uploaded file of one field ("images", "videos", "image").
 export const uploadedPaths = (req, field = "images") =>
   allFiles(req)
     .filter((file) => (field === "images" ? !isVideoField(file) : file.fieldname === field))
-    .map((file) => `/uploads/${file.filename}`);
+    .map((file) => file.url || `/uploads/${file.filename}`);

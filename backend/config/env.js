@@ -78,6 +78,14 @@ export const env = {
 
   orderAlertEmail: str("ORDER_ALERT_EMAIL"),
 
+  // Photo + video storage. Empty = files are kept in backend/uploads.
+  cloudinary: {
+    cloudName: str("CLOUDINARY_CLOUD_NAME"),
+    apiKey: str("CLOUDINARY_API_KEY"),
+    apiSecret: process.env.CLOUDINARY_API_SECRET ? String(process.env.CLOUDINARY_API_SECRET) : "",
+    folder: str("CLOUDINARY_FOLDER", "autogadgete").replace(/^\/+|\/+$/g, "") || "autogadgete",
+  },
+
   store: {
     name: str("STORE_NAME", "AutoGadgete"),
     supportEmail: str("SUPPORT_EMAIL"),
@@ -128,6 +136,14 @@ export function checkEnv() {
     warnings.push("SMTP is not set — order emails will be skipped (orders still work).");
   }
 
+  const cloud = env.cloudinary;
+  const cloudSet = [cloud.cloudName, cloud.apiKey, cloud.apiSecret].filter(Boolean).length;
+  if (cloudSet > 0 && cloudSet < 3) {
+    errors.push("Cloudinary is half set up — fill in all of CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET (or leave all three empty).");
+  } else if (cloudSet === 0 && env.isProd) {
+    warnings.push("Cloudinary is not set — uploads are saved on this server's disk. On Render/Railway they disappear on every restart.");
+  }
+
   if (!env.razorpay.keyId && !env.store.codEnabled) {
     errors.push("No payment method is available: add Razorpay keys or set COD_ENABLED=true.");
   }
@@ -136,4 +152,6 @@ export function checkEnv() {
 }
 
 export const isRazorpayConfigured = () => Boolean(env.razorpay.keyId && env.razorpay.keySecret);
+export const isCloudinaryConfigured = () =>
+  Boolean(env.cloudinary.cloudName && env.cloudinary.apiKey && env.cloudinary.apiSecret);
 export const isSmtpConfigured = () => Boolean(env.smtp.host && env.smtp.user && env.smtp.pass);

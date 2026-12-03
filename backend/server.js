@@ -1,6 +1,6 @@
 // Starts the AutoGadgete API.
 import mongoose from "mongoose";
-import { env, checkEnv } from "./config/env.js";
+import { env, checkEnv, isCloudinaryConfigured } from "./config/env.js";
 import { connectDB } from "./config/db.js";
 import { createApp } from "./app.js";
 import User from "./models/User.js";
@@ -44,6 +44,11 @@ async function main() {
 
   await connectDB(env.mongoUri);
   await ensureAdmin();
+  console.log(
+    isCloudinaryConfigured()
+      ? `Uploads → Cloudinary (${env.cloudinary.cloudName}/${env.cloudinary.folder})`
+      : "Uploads → local folder backend/uploads (set CLOUDINARY_* in .env for deploys)",
+  );
 
   const server = createApp().listen(env.port, () => console.log(`API running on http://localhost:${env.port}`));
   const stopSweep = startPaymentSweep();
