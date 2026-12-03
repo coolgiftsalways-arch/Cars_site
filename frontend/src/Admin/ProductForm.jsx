@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, CheckCircle2, X } from "lucide-react";
 import { api, assetUrl } from "../api/client";
 import { PageHead } from "./shared";
 
@@ -78,8 +78,16 @@ function PendingList({ kind, items, onRemove }) {
   );
 }
 
+// A fresh form on every visit (also after saving, which comes back to a blank "Add product").
 export default function ProductForm() {
+  const location = useLocation();
+  return <ProductFormPage key={location.key} />;
+}
+
+function ProductFormPage() {
   const { id } = useParams();
+  const location = useLocation();
+  const justSaved = location.state?.justSaved; // { id, name, slug, status, created }
   const isNew = !id;
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
@@ -96,7 +104,6 @@ export default function ProductForm() {
   const [loading, setLoading] = useState(!isNew);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     api("/categories/admin/all")
@@ -156,7 +163,6 @@ export default function ProductForm() {
     event.preventDefault();
     setBusy(true);
     setError("");
-    setSaved(false);
 
     const body = new FormData();
     const fields = {
@@ -184,9 +190,14 @@ export default function ProductForm() {
     try {
       const product = await api(isNew ? "/products" : `/products/${id}`, { method: isNew ? "POST" : "PATCH", body });
       clearPicked();
-      if (isNew) return navigate(`/admin/products/${product.id}`, { replace: true });
-      setForm((current) => ({ ...current, images: product.images, videos: product.videos, slug: product.slug }));
-      setSaved(true);
+      // Back to a blank form, ready for the next product.
+      navigate("/admin/products/new", {
+        state: {
+          justSaved: { id: product.id, name: product.name, slug: product.slug, status: product.status, created: isNew },
+        },
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
     } catch (err) {
       setError(err.message);
     }
@@ -207,6 +218,24 @@ export default function ProductForm() {
           Back
         </Link>
       </PageHead>
+
+      {justSaved && isNew && (
+        <div className="ad-ok ad-saved-banner">
+          <CheckCircle2 size={18} />
+          <span>
+            <strong>{justSaved.name}</strong> {justSaved.created ? "added" : "updated"}. The form is clear: add the next product below.
+          </span>
+          <span className="ad-saved-links">
+            <Link to={`/admin/products/${justSaved.id}`}>Edit it</Link>
+            {justSaved.status === "active" && (
+              <a href={`/product/${justSaved.slug}`} target="_blank" rel="noreferrer">
+                View in store
+              </a>
+            )}
+            <Link to="/admin/products">All products</Link>
+          </span>
+        </div>
+      )}
 
       <form className="ad-two" onSubmit={submit}>
         <div className="ad-stack">
@@ -333,7 +362,6 @@ export default function ProductForm() {
           </section>
 
           {error && <p className="ad-alert">{error}</p>}
-          {saved && <p className="ad-ok">Saved.</p>}
           <button className="ad-btn" disabled={busy || Boolean(tooBigVideo)}>
             {busy ? (videoFiles.length ? "Uploading video…" : "Saving…") : isNew ? "Create product" : "Save changes"}
           </button>
