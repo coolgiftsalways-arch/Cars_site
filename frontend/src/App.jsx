@@ -1,45 +1,59 @@
+
 import { useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 
-// Designed pages
+// Main pages
 import Hero from "./Pages/Hero";
 import Home from "./Pages/Home";
 import Bikes from "./Pages/Bikes";
 import Cars from "./Pages/Cars";
 import Cycles from "./Pages/Cycles";
 
-// Shop flow (connected to the backend)
+// Shop flow
 import Shop from "./Pages/Shop/Shop";
 import ProductDetails from "./Pages/Shop/ProductDetails";
 import Cart from "./Pages/Shop/Cart";
 import Checkout from "./Pages/Shop/Checkout";
 import Payment from "./Pages/Shop/Payment";
 import OrderResult from "./Pages/Shop/OrderResult";
-import TrackOrder from "./Pages/Shop/TrackOrder";
+import TrackOrder from "./Pages/TrackOrder";
 import NotFound from "./Pages/Shop/NotFound";
 
 import AdminApp from "./Admin/AdminApp";
 
-// Scroll to the top on page change, or to #section when the link has one.
+import "./index.css";
+
+// Scroll to top on page change
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
+
   useEffect(() => {
-    const target = hash && document.getElementById(hash.slice(1));
-    if (target) target.scrollIntoView();
-    else window.scrollTo(0, 0);
+    const target = hash
+      ? document.getElementById(hash.slice(1))
+      : null;
+
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
   }, [pathname, hash]);
+
   return null;
 }
 
+// CUSTOMER STOREFRONT
 function Storefront() {
   return (
     <>
       <Navbar />
+
       <div className="ag-site">
         <Routes>
+          {/* HOME */}
           <Route
             path="/"
             element={
@@ -49,32 +63,55 @@ function Storefront() {
               </>
             }
           />
+
+          {/* VEHICLES */}
           <Route path="/bikes" element={<Bikes />} />
           <Route path="/cars" element={<Cars />} />
           <Route path="/cycles" element={<Cycles />} />
 
+          {/* SHOP */}
           <Route path="/shop" element={<Shop />} />
           <Route path="/product/:slug" element={<ProductDetails />} />
+
+          {/* CART & CHECKOUT */}
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
+
+          {/* PAYMENT */}
           <Route path="/pay/:orderId" element={<Payment />} />
-          <Route path="/order-success" element={<OrderResult success />} />
-          <Route path="/order-failed" element={<OrderResult />} />
+          <Route
+            path="/order-success"
+            element={<OrderResult success />}
+          />
+          <Route
+            path="/order-failed"
+            element={<OrderResult />}
+          />
+
+          {/* ORDER TRACKING */}
           <Route path="/track-order" element={<TrackOrder />} />
+
+          {/* 404 */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
+
       <Footer />
     </>
   );
 }
 
+// MAIN APP
 export default function App() {
   return (
     <>
       <ScrollToTop />
+
       <Routes>
+        {/* ADMIN */}
         <Route path="/admin/*" element={<AdminApp />} />
+
+        {/* CUSTOMER WEBSITE */}
         <Route path="/*" element={<Storefront />} />
       </Routes>
     </>

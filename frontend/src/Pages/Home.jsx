@@ -63,28 +63,35 @@ const benefits = [
   },
 ];
 
-// Which products each filter button shows ("universal" items fit every vehicle).
-const FILTER_VEHICLE = { BIKES: "bike", CARS: "car", CYCLES: "cycle" };
+const FILTER_VEHICLE = {
+  BIKES: "bike",
+  CARS: "car",
+  CYCLES: "cycle",
+};
 
 function Home() {
   const { count: cartCount } = useCart();
+
   const [activeFilter, setActiveFilter] = useState("ALL");
   const [toast, setToast] = useState("");
 
   const filters = ["ALL", "BIKES", "CARS", "CYCLES"];
 
-  // Featured products from the admin panel (newest ones if none are featured).
   const { products: loaded, error } = useStoreProducts(
     { featured: "true", limit: 12 },
-    { fallbackToLatest: true },
+    { fallbackToLatest: true }
   );
+
   const products = loaded || [];
 
   const filteredProducts =
     activeFilter === "ALL"
       ? products
       : products.filter((product) =>
-          [FILTER_VEHICLE[activeFilter], "universal"].includes(product.vehicleType),
+          [
+            FILTER_VEHICLE[activeFilter],
+            "universal",
+          ].includes(product.vehicleType)
         );
 
   const showMessage = (message) => {
@@ -96,9 +103,11 @@ function Home() {
 
   return (
     <main className="ag-home">
+
       {/* CATEGORY SECTION */}
 
       <section className="ag-category-section" id="explore">
+
         <div className="ag-section-heading">
           <div>
             <span className="ag-eyebrow">
@@ -111,8 +120,8 @@ function Home() {
             </h2>
 
             <p>
-              Everything you need for the journey ahead. Find your perfect
-              match.
+              Everything you need for the journey ahead.
+              Find your perfect match.
             </p>
           </div>
 
@@ -128,10 +137,15 @@ function Home() {
               className="ag-category-card"
               key={category.number}
             >
-              <div className="ag-category-number">/ {category.number}</div>
+              <div className="ag-category-number">
+                / {category.number}
+              </div>
 
               <div className="ag-category-image">
-                <img src={category.image} alt={category.title} />
+                <img
+                  src={category.image}
+                  alt={category.title}
+                />
               </div>
 
               <div className="ag-category-overlay" />
@@ -148,11 +162,13 @@ function Home() {
             </Link>
           ))}
         </div>
+
       </section>
 
       {/* TRENDING PRODUCTS */}
 
       <section className="ag-products-section" id="products">
+
         <div className="ag-section-heading">
           <div>
             <span className="ag-eyebrow">
@@ -164,7 +180,9 @@ function Home() {
               TRENDING <span>GEAR.</span>
             </h2>
 
-            <p>Discover accessories made for your everyday adventures.</p>
+            <p>
+              Discover accessories made for your everyday adventures.
+            </p>
           </div>
 
           <Link to="/shop" className="ag-text-link">
@@ -172,7 +190,10 @@ function Home() {
           </Link>
         </div>
 
+        {/* FILTERS */}
+
         <div className="ag-filter-row">
+
           <div className="ag-product-filters">
             {filters.map((filter) => (
               <button
@@ -186,15 +207,28 @@ function Home() {
           </div>
 
           <span className="ag-product-count">
-            {loaded === null ? "LOADING…" : `${filteredProducts.length} PRODUCTS`}
+            {loaded === null
+              ? "LOADING…"
+              : `${filteredProducts.length} PRODUCTS`}
           </span>
+
         </div>
+
+        {/* PRODUCT GRID */}
 
         <div className="ag-product-grid pc-grid">
           {filteredProducts.map((product, index) => (
-            <PosterCard key={product.id} item={product} index={index} onAdd={addToCart} onBuy={buyNow} />
+            <PosterCard
+              key={product.id}
+              item={product}
+              index={index}
+              onAdd={addToCart}
+              onBuy={buyNow}
+            />
           ))}
         </div>
+
+        {/* EMPTY STATE */}
 
         {loaded !== null && filteredProducts.length === 0 && (
           <p className="ag-home-empty">
@@ -210,26 +244,33 @@ function Home() {
             <ArrowRight size={17} />
           </a>
         </div>
+
       </section>
 
       {/* BENEFITS */}
 
       <section className="ag-benefits-section">
         <div className="ag-benefits-grid">
+
           {benefits.map((benefit, index) => (
             <div className="ag-benefit" key={index}>
-              <div className="ag-benefit-icon">{benefit.icon}</div>
+
+              <div className="ag-benefit-icon">
+                {benefit.icon}
+              </div>
 
               <div>
                 <h3>{benefit.title}</h3>
                 <p>{benefit.description}</p>
               </div>
+
             </div>
           ))}
+
         </div>
       </section>
 
-      {/* PROMOTIONAL BANNER — COMPLETE IMAGE ONLY */}
+      {/* PROMOTIONAL BANNER */}
 
       <section className="ag-offer-section">
         <img
@@ -242,7 +283,9 @@ function Home() {
       {/* ABOUT SECTION */}
 
       <section className="ag-about-section" id="story">
+
         <div className="ag-about-left">
+
           <span className="ag-eyebrow">
             <span className="ag-eyebrow-line" />
             MORE THAN ACCESSORIES
@@ -255,17 +298,20 @@ function Home() {
           </h2>
 
           <p>
-            Every journey deserves the right equipment. We bring together
-            automotive essentials that make your everyday rides better.
+            Every journey deserves the right equipment.
+            We bring together automotive essentials that
+            make your everyday rides better.
           </p>
 
           <a href="#explore" className="ag-text-link">
             DISCOVER OUR WORLD
             <ArrowRight size={17} />
           </a>
+
         </div>
 
         <div className="ag-stats-grid">
+
           <div className="ag-stat">
             <strong>
               50K<span>+</span>
@@ -291,7 +337,9 @@ function Home() {
             <strong>ALL</strong>
             <p>INDIA DELIVERY</p>
           </div>
+
         </div>
+
       </section>
 
       {/* FLOATING CART */}
@@ -313,6 +361,7 @@ function Home() {
           {toast}
         </div>
       )}
+
     </main>
   );
 }
