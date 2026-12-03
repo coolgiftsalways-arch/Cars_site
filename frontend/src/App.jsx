@@ -19,7 +19,7 @@ import Cart from "./Pages/Shop/Cart";
 import Checkout from "./Pages/Shop/Checkout";
 import Payment from "./Pages/Shop/Payment";
 import OrderResult from "./Pages/Shop/OrderResult";
-import TrackOrder from "./Pages/Shop/TrackOrder";
+import TrackOrder from "./Pages/TrackOrder";
 import NotFound from "./Pages/Shop/NotFound";
 
 import AdminApp from "./Admin/AdminApp";

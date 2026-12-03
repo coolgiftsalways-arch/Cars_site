@@ -512,11 +512,19 @@ export async function getOrder(req, res) {
   res.json(publicOrder(order, { includeEmail: true }));
 }
 
-// GET /api/orders/track/:orderNumber — Track Order page
+// GET /api/orders/track/:orderNumber — Track Order page.
+// Also accepts the courier AWB / tracking number added in the admin panel.
 export async function trackOrder(req, res) {
-  const orderNumber = normalizeOrderNumber(req.params.orderNumber);
-  const order = orderNumber ? await Order.findOne({ orderNumber, status: { $in: PLACED_STATUSES } }) : null;
-  if (!order) throw notFound("We couldn't find an order with that number.");
+  const raw = line(req.params.orderNumber, 80);
+  const orderNumber = normalizeOrderNumber(raw);
+  let order = orderNumber ? await Order.findOne({ orderNumber, status: { $in: PLACED_STATUSES } }) : null;
+  if (!order && raw.length >= 5) {
+    order = await Order.findOne({
+      "shipping.awb": new RegExp(`^${escapeRegex(raw)}$`, "i"),
+      status: { $in: PLACED_STATUSES },
+    }).sort({ placedAt: -1 });
+  }
+  if (!order) throw notFound("We couldn't find an order with that number. Check it and try again.");
   res.set("Cache-Control", "no-store");
   res.json(publicOrder(order));
 }
