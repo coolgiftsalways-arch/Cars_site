@@ -36,7 +36,7 @@ function categoryFields(body, req) {
   if (VEHICLE_TYPES.includes(body.vehicleType)) fields.vehicleType = body.vehicleType;
   if (body.sortOrder !== undefined) fields.sortOrder = integer(body.sortOrder, { min: -1000, max: 1000 }) ?? 0;
   if (body.active !== undefined) fields.active = body.active === true || body.active === "true";
-  const [image] = uploadedPaths(req);
+  const [image] = uploadedPaths(req, "image");
   if (image) fields.image = image;
   else if (body.image !== undefined) fields.image = line(body.image, 500);
   return fields;

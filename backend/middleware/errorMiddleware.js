@@ -35,7 +35,12 @@ export function errorHandler(error, req, res, next) {
     return res.status(409).json({ message: `That ${field} is already in use.` });
   }
   if (error instanceof multer.MulterError) {
-    const message = error.code === "LIMIT_FILE_SIZE" ? "Each image must be 5 MB or smaller." : error.message;
+    const message =
+      error.code === "LIMIT_FILE_SIZE"
+        ? "That file is too big. Images can be up to 5 MB and videos up to 100 MB."
+        : error.code === "LIMIT_UNEXPECTED_FILE"
+          ? "Too many files at once: up to 8 images and 3 videos per save."
+          : error.message;
     return res.status(400).json({ message });
   }
   if (error?.type === "entity.parse.failed") return res.status(400).json({ message: "The request could not be read." });

@@ -16,6 +16,7 @@ const productSchema = new mongoose.Schema(
     compareAtPrice: { type: Number, min: 0, default: 0 }, // "MRP" shown struck through
     stock: { type: Number, min: 0, default: 0 },
     images: { type: [String], default: [] },
+    videos: { type: [String], default: [] }, // "/uploads/…mp4" — shown in the product gallery after the photos
     colors: { type: [String], default: [] },
     features: { type: [String], default: [] },
     tags: { type: [String], default: [], index: true },

@@ -1,5 +1,6 @@
-// Product / category image uploads (admin only). Files are saved to
-// backend/uploads and served from /uploads/<file>.
+// Admin uploads: product photos + videos, category images. Files are saved
+// to backend/uploads and served from /uploads/<file> (videos stream with
+// Range requests, so they can be skipped through without downloading).
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,21 +12,57 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const UPLOAD_DIR = path.resolve(__dirname, "..", "uploads");
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const TYPES = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/avif": ".avif" };
+const IMAGE_TYPES = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/avif": ".avif" };
+const VIDEO_TYPES = { "video/mp4": ".mp4", "video/webm": ".webm", "video/quicktime": ".mov" };
+
+export const MAX_IMAGE_MB = 5;
+export const MAX_VIDEO_MB = 100;
+
+const isVideoField = (file) => file.fieldname === "videos";
+const extensionFor = (file) => (isVideoField(file) ? VIDEO_TYPES : IMAGE_TYPES)[file.mimetype];
 
 const storage = multer.diskStorage({
   destination: UPLOAD_DIR,
-  filename: (req, file, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${TYPES[file.mimetype]}`),
+  filename: (req, file, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${extensionFor(file)}`),
 });
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024, files: 8 },
-  fileFilter: (req, file, cb) =>
-    TYPES[file.mimetype] ? cb(null, true) : cb(badRequest("Only JPG, PNG, WebP or AVIF images can be uploaded.")),
+  // The biggest allowed file; images are held to MAX_IMAGE_MB by checkUploadSizes.
+  limits: { fileSize: MAX_VIDEO_MB * 1024 * 1024, files: 11 },
+  fileFilter: (req, file, cb) => {
+    if (extensionFor(file)) return cb(null, true);
+    cb(
+      badRequest(
+        isVideoField(file)
+          ? "Videos must be MP4, WebM or MOV files."
+          : "Only JPG, PNG, WebP or AVIF images can be uploaded.",
+      ),
+    );
+  },
 });
 
 export default upload;
 
-// "/uploads/<name>" for every uploaded file.
-export const uploadedPaths = (req) => (req.files || (req.file ? [req.file] : [])).map((file) => `/uploads/${file.filename}`);
+// Product form: up to 8 photos and 3 videos per save.
+export const productMedia = upload.fields([
+  { name: "images", maxCount: 8 },
+  { name: "videos", maxCount: 3 },
+]);
+
+const allFiles = (req) => (req.file ? [req.file] : Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat());
+
+// Rejects (and deletes) any image over MAX_IMAGE_MB. Use after productMedia / upload.single.
+export function checkUploadSizes(req, res, next) {
+  const files = allFiles(req);
+  const tooBig = files.find((file) => !isVideoField(file) && file.size > MAX_IMAGE_MB * 1024 * 1024);
+  if (!tooBig) return next();
+  for (const file of files) fs.rm(file.path, { force: true }, () => {});
+  next(badRequest(`Each image must be ${MAX_IMAGE_MB} MB or smaller ("${tooBig.originalname}" is too big).`));
+}
+
+// "/uploads/<name>" for every uploaded file of one field ("images", "videos", "image").
+export const uploadedPaths = (req, field = "images") =>
+  allFiles(req)
+    .filter((file) => (field === "images" ? !isVideoField(file) : file.fieldname === field))
+    .map((file) => `/uploads/${file.filename}`);

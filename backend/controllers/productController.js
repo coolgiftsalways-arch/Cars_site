@@ -31,6 +31,7 @@ export const publicProduct = (product) => ({
   inStock: product.stock > 0,
   stock: product.stock,
   images: product.images,
+  videos: product.videos || [],
   colors: product.colors,
   features: product.features,
   tags: product.tags,
@@ -132,6 +133,15 @@ async function productFields(body, req) {
     fields.images = kept ? [...kept, ...uploaded].slice(0, 12) : null;
     fields.appendImages = kept ? null : uploaded;
   }
+
+  // Same for videos: the ones to keep (in order) + newly uploaded files.
+  const uploadedVideos = uploadedPaths(req, "videos");
+  if (body.videos !== undefined || uploadedVideos.length) {
+    const keptList = typeof body.videos === "string" ? body.videos.split("\n") : body.videos;
+    const kept = body.videos !== undefined ? stringList(keptList, { maxItems: 6, maxLength: 500 }) : null;
+    fields.videos = kept ? [...kept, ...uploadedVideos].slice(0, 6) : null;
+    fields.appendVideos = kept ? null : uploadedVideos;
+  }
   return fields;
 }
 
@@ -159,8 +169,9 @@ export async function adminGetProduct(req, res) {
 
 // POST /api/products (admin, multipart: fields + "images" files)
 export async function createProduct(req, res) {
-  const { appendImages, ...fields } = await productFields(req.body || {}, req);
+  const { appendImages, appendVideos, ...fields } = await productFields(req.body || {}, req);
   if (appendImages) fields.images = appendImages;
+  if (appendVideos) fields.videos = appendVideos;
   const product = await Product.create(fields);
   res.status(201).json(publicProduct(await product.populate("category", "name slug")));
 }
@@ -169,10 +180,12 @@ export async function createProduct(req, res) {
 export async function updateProduct(req, res) {
   const product = await Product.findById(req.params.id);
   if (!product) throw notFound("Product not found.");
-  const { appendImages, images, ...fields } = await productFields(req.body || {}, req);
+  const { appendImages, images, appendVideos, videos, ...fields } = await productFields(req.body || {}, req);
   product.set(fields);
   if (images) product.images = images;
   if (appendImages?.length) product.images = [...product.images, ...appendImages].slice(0, 12);
+  if (videos) product.videos = videos;
+  if (appendVideos?.length) product.videos = [...product.videos, ...appendVideos].slice(0, 6);
   await product.save();
   res.json(publicProduct(await product.populate("category", "name slug")));
 }

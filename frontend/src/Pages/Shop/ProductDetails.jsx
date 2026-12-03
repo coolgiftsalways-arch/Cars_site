@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Check, Minus, Plus, ShieldCheck, Truck } from "lucide-react";
+import { Check, Minus, Play, Plus, ShieldCheck, Truck } from "lucide-react";
 import ProductCard, { ProductImage } from "../../components/ProductCard";
 import Stars from "../../components/Stars";
-import { api } from "../../api/client";
+import { api, assetUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
 import { formatDate, rupees } from "../../utils/format";
@@ -135,6 +135,12 @@ export default function ProductDetails() {
   if (!data) return <div className="sf-page"><div className="sf-detail sf-skeleton" style={{ minHeight: 420 }} /></div>;
 
   const { product, related } = data;
+  // Photos first, then videos — one gallery.
+  const media = [
+    ...product.images.map((src) => ({ type: "image", src })),
+    ...(product.videos || []).map((src) => ({ type: "video", src })),
+  ];
+  const current = media[image] || media[0];
   const maxQuantity = Math.max(1, Math.min(10, product.stock));
 
   const addToCart = (goToCart) => {
@@ -154,13 +160,30 @@ export default function ProductDetails() {
       <div className="sf-detail">
         <div className="sf-gallery">
           <div className="sf-gallery-main">
-            <ProductImage product={product} src={product.images[image]} />
+            {current?.type === "video" ? (
+              <video key={current.src} src={assetUrl(current.src)} controls playsInline autoPlay muted loop preload="metadata" />
+            ) : (
+              <ProductImage product={product} src={current?.src} />
+            )}
           </div>
-          {product.images.length > 1 && (
+          {media.length > 1 && (
             <div className="sf-thumbs">
-              {product.images.map((src, index) => (
-                <button key={src} type="button" className={index === image ? "active" : ""} onClick={() => setImage(index)} aria-label={`Image ${index + 1}`}>
-                  <ProductImage product={product} src={src} />
+              {media.map((item, index) => (
+                <button
+                  key={item.src}
+                  type="button"
+                  className={index === image ? "active" : ""}
+                  onClick={() => setImage(index)}
+                  aria-label={item.type === "video" ? `Video ${index + 1 - product.images.length}` : `Image ${index + 1}`}
+                >
+                  {item.type === "video" ? (
+                    <span className="sf-thumb-video">
+                      <video src={`${assetUrl(item.src)}#t=0.5`} muted preload="metadata" />
+                      <Play size={18} fill="currentColor" />
+                    </span>
+                  ) : (
+                    <ProductImage product={product} src={item.src} />
+                  )}
                 </button>
               ))}
             </div>

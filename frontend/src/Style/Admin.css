@@ -632,6 +632,14 @@ a.ad-tile:hover {
   background: #090a08;
 }
 
+.ad-images video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: #000;
+}
+
 .ad-images img {
   width: 100%;
   aspect-ratio: 1;

@@ -22,7 +22,34 @@ const EMPTY = {
   featured: false,
   status: "active",
   images: [],
+  videos: [],
 };
+
+// Current photos or videos with move left / right and remove buttons.
+function MediaList({ field, items, onMove, onRemove }) {
+  if (!items.length) return null;
+  return (
+    <div className="ad-images">
+      {items.map((src, index) => (
+        <figure key={src}>
+          {field === "videos" ? <video src={assetUrl(src)} muted controls preload="metadata" /> : <img src={assetUrl(src)} alt="" />}
+          {index === 0 && field === "images" && <figcaption>Main</figcaption>}
+          <div>
+            <button type="button" disabled={index === 0} onClick={() => onMove(field, index, -1)} aria-label="Move left">
+              <ArrowLeft size={14} />
+            </button>
+            <button type="button" disabled={index === items.length - 1} onClick={() => onMove(field, index, 1)} aria-label="Move right">
+              <ArrowRight size={14} />
+            </button>
+            <button type="button" onClick={() => onRemove(field, src)} aria-label="Remove">
+              <X size={14} />
+            </button>
+          </div>
+        </figure>
+      ))}
+    </div>
+  );
+}
 
 export default function ProductForm() {
   const { id } = useParams();
@@ -30,6 +57,7 @@ export default function ProductForm() {
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
   const [files, setFiles] = useState([]);
+  const [videoFiles, setVideoFiles] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(!isNew);
   const [busy, setBusy] = useState(false);
@@ -63,12 +91,16 @@ export default function ProductForm() {
   const set = (field) => (event) =>
     setForm({ ...form, [field]: event.target.type === "checkbox" ? event.target.checked : event.target.value });
 
-  const moveImage = (index, by) => {
-    const images = [...form.images];
-    const [image] = images.splice(index, 1);
-    images.splice(index + by, 0, image);
-    setForm({ ...form, images });
+  // Reorder / remove items in form.images or form.videos.
+  const move = (field, index, by) => {
+    const list = [...form[field]];
+    const [item] = list.splice(index, 1);
+    list.splice(index + by, 0, item);
+    setForm({ ...form, [field]: list });
   };
+  const removeMedia = (field, src) => setForm({ ...form, [field]: form[field].filter((item) => item !== src) });
+
+  const tooBigVideo = videoFiles.find((file) => file.size > 100 * 1024 * 1024);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -91,17 +123,21 @@ export default function ProductForm() {
         .filter(Boolean)
         .join("\n"),
       images: form.images.join("\n"), // images to keep, in order
+      videos: form.videos.join("\n"), // videos to keep, in order
     };
     if (!fields.slug) delete fields.slug;
     ["id", "inStock", "rating", "numReviews"].forEach((key) => delete fields[key]);
     Object.entries(fields).forEach(([key, value]) => body.append(key, value));
     files.forEach((file) => body.append("images", file));
+    videoFiles.forEach((file) => body.append("videos", file));
 
     try {
       const product = await api(isNew ? "/products" : `/products/${id}`, { method: isNew ? "POST" : "PATCH", body });
       setFiles([]);
+      setVideoFiles([]);
+      event.target.reset(); // clear the file pickers
       if (isNew) return navigate(`/admin/products/${product.id}`, { replace: true });
-      setForm((current) => ({ ...current, images: product.images, slug: product.slug }));
+      setForm((current) => ({ ...current, images: product.images, videos: product.videos, slug: product.slug }));
       setSaved(true);
     } catch (err) {
       setError(err.message);
@@ -147,32 +183,29 @@ export default function ProductForm() {
 
           <section className="ad-card ad-form">
             <h2>Images</h2>
-            {form.images.length > 0 && (
-              <div className="ad-images">
-                {form.images.map((src, index) => (
-                  <figure key={src}>
-                    <img src={assetUrl(src)} alt="" />
-                    {index === 0 && <figcaption>Main</figcaption>}
-                    <div>
-                      <button type="button" disabled={index === 0} onClick={() => moveImage(index, -1)} aria-label="Move left">
-                        <ArrowLeft size={14} />
-                      </button>
-                      <button type="button" disabled={index === form.images.length - 1} onClick={() => moveImage(index, 1)} aria-label="Move right">
-                        <ArrowRight size={14} />
-                      </button>
-                      <button type="button" onClick={() => setForm({ ...form, images: form.images.filter((img) => img !== src) })} aria-label="Remove">
-                        <X size={14} />
-                      </button>
-                    </div>
-                  </figure>
-                ))}
-              </div>
-            )}
+            <MediaList field="images" items={form.images} onMove={move} onRemove={removeMedia} />
             <label>
               Add images (JPG, PNG, WebP · max 5 MB each · up to 8 at a time)
               <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(e) => setFiles([...e.target.files])} />
             </label>
             {files.length > 0 && <p className="ad-muted">{files.length} new image(s) will upload when you save.</p>}
+          </section>
+
+          <section className="ad-card ad-form">
+            <h2>Videos</h2>
+            <MediaList field="videos" items={form.videos} onMove={move} onRemove={removeMedia} />
+            <label>
+              Add videos (MP4, WebM or MOV · max 100 MB each · up to 3 at a time)
+              <input type="file" accept="video/mp4,video/webm,video/quicktime" multiple onChange={(e) => setVideoFiles([...e.target.files])} />
+            </label>
+            {videoFiles.length > 0 && (
+              <p className={tooBigVideo ? "ad-alert" : "ad-muted"}>
+                {tooBigVideo
+                  ? `"${tooBigVideo.name}" is over 100 MB. Compress it (e.g. with HandBrake) or pick a shorter clip.`
+                  : `${videoFiles.length} new video(s) will upload when you save. Big videos can take a minute.`}
+              </p>
+            )}
+            <p className="ad-muted">Videos show in the product gallery after the photos. Short clips (under 30 seconds, MP4) load fastest.</p>
           </section>
         </div>
 
@@ -251,8 +284,8 @@ export default function ProductForm() {
 
           {error && <p className="ad-alert">{error}</p>}
           {saved && <p className="ad-ok">Saved.</p>}
-          <button className="ad-btn" disabled={busy}>
-            {busy ? "Saving…" : isNew ? "Create product" : "Save changes"}
+          <button className="ad-btn" disabled={busy || Boolean(tooBigVideo)}>
+            {busy ? (videoFiles.length ? "Uploading video…" : "Saving…") : isNew ? "Create product" : "Save changes"}
           </button>
         </div>
       </form>
