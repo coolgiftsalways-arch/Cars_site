@@ -12,7 +12,7 @@ const EMPTY = {
   shortDescription: "",
   description: "",
   category: "",
-  vehicleType: "universal",
+  vehicleType: "", // must be chosen: decides which shop page shows it
   price: "",
   compareAtPrice: "",
   stock: "",
@@ -318,14 +318,24 @@ function ProductFormPage() {
 
           <section className="ad-card ad-form">
             <label>
-              Vehicle
-              <select value={form.vehicleType} onChange={set("vehicleType")}>
-                <option value="bike">Bike</option>
-                <option value="car">Car</option>
-                <option value="cycle">Cycle</option>
-                <option value="universal">Universal (all)</option>
+              Shows on which page?
+              <select required value={form.vehicleType} onChange={set("vehicleType")}>
+                <option value="" disabled>
+                  Choose…
+                </option>
+                <option value="bike">Bikes page only</option>
+                <option value="car">Cars page only</option>
+                <option value="cycle">Cycles page only</option>
+                <option value="universal">All pages (Bikes, Cars and Cycles)</option>
               </select>
             </label>
+            <p className="ad-muted ad-hint">
+              {form.vehicleType === "universal"
+                ? "Universal: this product appears on the Bikes, Cars and Cycles pages. Pick one page if it only fits one vehicle."
+                : form.vehicleType
+                  ? `Appears on the ${form.vehicleType === "bike" ? "Bikes" : form.vehicleType === "car" ? "Cars" : "Cycles"} page (and in the Shop).`
+                  : "Motorcycle parts → Bikes page. Car parts → Cars page. Only choose All pages if it fits every vehicle."}
+            </p>
             <label>
               Category
               <select value={form.category} onChange={set("category")}>

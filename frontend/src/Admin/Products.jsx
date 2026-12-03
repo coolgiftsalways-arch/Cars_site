@@ -20,6 +20,7 @@ import { useApi } from "./useApi";
 import { rupees } from "../utils/format";
 
 const LOW_STOCK = 5;
+const PAGE_OF = { bike: "Bikes page", car: "Cars page", cycle: "Cycles page", universal: "All pages" };
 
 // Rows only move up and down while dragging.
 const lockToVertical = ({ transform }) => ({ ...transform, x: 0 });
@@ -263,7 +264,10 @@ export default function Products() {
                           </td>
                           <td className="ad-prod-sku" data-label="SKU / Category">
                             <span>{product.sku || "—"}</span>
-                            <small>{product.category?.name || `${product.vehicleType} · no category`}</small>
+                            <small>{product.category?.name || "No category"}</small>
+                            <span className={`ad-page-tag ad-page-${product.vehicleType}`} title="Which shop page shows it">
+                              {PAGE_OF[product.vehicleType] || product.vehicleType}
+                            </span>
                           </td>
                           <td className="ad-prod-price" data-label="Price">
                             <strong>{rupees(product.price)}</strong>
