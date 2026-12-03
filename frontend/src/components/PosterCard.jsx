@@ -1,14 +1,12 @@
-// Tall "poster" product card: the photo or video fills the card, with the
-// number, category and name on top of it. Used on Home, Bikes, Cars, Cycles and the Shop.
+// Product card: video / photo in a rounded frame, details underneath. Used on Home, Bikes, Cars, Cycles and the Shop.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUpRight, Bike, Car, Check, Package, Plus } from "lucide-react";
+import { ArrowUpRight, Bike, Car, Check, Package, ShoppingCart, Zap } from "lucide-react";
 import useStoreConfig, { upiPercentOf, upiPriceFor } from "../hooks/useStoreConfig";
 import { rupees } from "../utils/format";
 import "../Style/PosterCard.css";
 
 const ICONS = { bike: Bike, car: Car, cycle: Bike, universal: Package };
-const YEAR = new Date().getFullYear();
 
 // Plays the card's video only while it is on screen (saves data on phones).
 function CardVideo({ src, poster, label }) {
@@ -69,72 +67,74 @@ export default function PosterCard({ item, index = 0, onAdd, onBuy }) {
     onBuy?.(item);
   };
 
+  const stock = item.product?.stock ?? (item.inStock ? 99 : 0);
+  const stockText = !item.inStock ? "Sold out" : stock <= 10 ? `In stock · ${stock} left` : "In stock";
+
   return (
     <article
       className={`pc-card ${item.inStock ? "" : "is-sold-out"}`}
       onClick={() => navigate(href)} // whole card opens the product; the links inside work by keyboard
     >
-      <div className="pc-media-wrap" aria-hidden={!item.video}>
+      <div className="pc-frame">
         {item.video ? (
           <CardVideo src={item.video} poster={item.image} label={item.name} />
         ) : item.image ? (
           <img className="pc-media" src={item.image} alt="" loading="lazy" />
         ) : (
           <div className="pc-media pc-placeholder">
-            <Icon size={72} strokeWidth={1} />
+            <Icon size={64} strokeWidth={1} />
           </div>
         )}
-        <div className="pc-shade" />
-      </div>
-
-      <header className="pc-top">
-        <span className="pc-number">{number}</span>
-        <span className="pc-category">{item.category}</span>
+        {!item.inStock ? (
+          <span className="pc-tag pc-tag-out">Sold out</span>
+        ) : (
+          item.discount > 0 && (
+            <span className="pc-tag">
+              <Zap size={12} fill="currentColor" /> {item.discount}% off
+            </span>
+          )
+        )}
         <Link to={href} className="pc-open" aria-label={`Open ${item.name}`} onClick={(e) => e.stopPropagation()}>
-          <ArrowUpRight size={20} />
+          <ArrowUpRight size={18} />
         </Link>
-      </header>
-
-      <div className="pc-tags">
-        {!item.inStock && <span className="pc-tag pc-tag-out">Sold out</span>}
-        {item.inStock && item.discount > 0 && <span className="pc-tag">−{item.discount}%</span>}
-        {upiPrice !== null && <span className="pc-tag pc-tag-upi">{percent}% off with UPI</span>}
       </div>
 
       <div className="pc-body">
-        <h3 className="pc-title">
-          <Link to={href} onClick={(e) => e.stopPropagation()}>
-            {item.name}
-          </Link>
-        </h3>
-        <div className="pc-row">
-          {item.description ? <p className="pc-desc">{item.description}</p> : <span />}
-          <div className="pc-price">
-            <strong>{rupees(item.price)}</strong>
-            {item.oldPrice > 0 && <s>{rupees(item.oldPrice)}</s>}
-          </div>
+        <span className="pc-category">
+          <b>{number}</b> {item.category}
+        </span>
+        <div className="pc-head">
+          <h3 className="pc-title">
+            <Link to={href} onClick={(e) => e.stopPropagation()}>
+              {item.name}
+            </Link>
+          </h3>
+          <strong className="pc-price">{rupees(item.price)}</strong>
         </div>
-        {upiPrice !== null && (
-          <p className="pc-upi">
-            Pay <strong>{rupees(upiPrice)}</strong> with UPI
-          </p>
-        )}
+        <div className="pc-offers">
+          {item.oldPrice > 0 && <s>{rupees(item.oldPrice)}</s>}
+          {upiPrice !== null && (
+            <span className="pc-upi">
+              {rupees(upiPrice)} with UPI · {percent}% off
+            </span>
+          )}
+        </div>
+        {item.description && <p className="pc-desc">{item.description}</p>}
+
+        <span className={`pc-stock ${!item.inStock ? "is-out" : stock <= 5 ? "is-low" : ""}`}>
+          <i /> {stockText}
+        </span>
 
         <div className="pc-actions">
           <button type="button" className={`pc-btn pc-btn-ghost ${added ? "is-added" : ""}`} onClick={add} disabled={!item.inStock}>
-            {added ? <Check size={16} /> : <Plus size={16} />}
+            {added ? <Check size={16} /> : <ShoppingCart size={16} />}
             {added ? "Added" : "Add to cart"}
           </button>
           <button type="button" className="pc-btn pc-btn-buy" onClick={buy} disabled={!item.inStock}>
-            {item.inStock ? "Buy now" : "Sold out"} {item.inStock && <ArrowUpRight size={16} />}
+            Buy now <ArrowUpRight size={16} />
           </button>
         </div>
       </div>
-
-      <footer className="pc-foot">
-        <span>AUTOGADGETE® / {YEAR}</span>
-        <span>OBJECT NO. {number}</span>
-      </footer>
     </article>
   );
 }
