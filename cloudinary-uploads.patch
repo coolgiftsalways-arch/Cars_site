@@ -1,0 +1,473 @@
+From cf1436f0d9f1ddd1da14db3d0aee327ea8214e71 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 08:51:12 +0000
+Subject: [PATCH] Store product photos and videos on Cloudinary when configured
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HALAYvTnFpv8wiQCVXXha4
+---
+ backend/.env.example                       |  8 ++
+ backend/README.md                          | 14 ++++
+ backend/config/env.js                      | 18 +++++
+ backend/middleware/uploadMiddleware.js     | 33 +++++---
+ backend/package-lock.json                  | 19 +++++
+ backend/package.json                       |  4 +-
+ backend/routes/categoryRoutes.js           |  6 +-
+ backend/routes/productRoutes.js            |  6 +-
+ backend/scripts/moveUploadsToCloudinary.js | 92 ++++++++++++++++++++++
+ backend/server.js                          |  7 +-
+ backend/services/mediaStorage.js           | 57 ++++++++++++++
+ 11 files changed, 245 insertions(+), 19 deletions(-)
+ create mode 100644 backend/scripts/moveUploadsToCloudinary.js
+ create mode 100644 backend/services/mediaStorage.js
+
+diff --git a/backend/.env.example b/backend/.env.example
+index ad46aaa..a129fb3 100644
+--- a/backend/.env.example
++++ b/backend/.env.example
+@@ -44,6 +44,14 @@ UPI_DELIVERY_MAX_DAYS=5
+ COD_DELIVERY_MIN_DAYS=5
+ COD_DELIVERY_MAX_DAYS=8
+ 
++# Photo + video storage (cloudinary.com → Dashboard → API Keys). Free plan: images up to
++# 10 MB, videos up to 100 MB. Leave all three empty to keep files in backend/uploads (local dev).
++# Needed when deploying to Render/Railway etc. — their disk is wiped on every restart.
++CLOUDINARY_CLOUD_NAME=
++CLOUDINARY_API_KEY=
++CLOUDINARY_API_SECRET=
++CLOUDINARY_FOLDER=autogadgete
++
+ # Email (Gmail: smtp.gmail.com, port 465, use an App Password). Empty = emails skipped.
+ SMTP_HOST=
+ SMTP_PORT=465
+diff --git a/backend/README.md b/backend/README.md
+index 7bd824b..4c72cf5 100644
+--- a/backend/README.md
++++ b/backend/README.md
+@@ -16,6 +16,20 @@ npm run dev               # http://localhost:5000
+ 
+ Run the frontend (`cd frontend && npm run dev`) — Vite proxies `/api` and `/uploads` to port 5000.
+ 
++### Photos and videos (Cloudinary)
++
++Without Cloudinary keys, uploads are saved in `backend/uploads` — fine for local work.
++For deploying, set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`
++(cloudinary.com → Dashboard → API Keys). New uploads then go to Cloudinary and the database
++stores their `https://res.cloudinary.com/...` URLs. To move files you already uploaded:
++
++```bash
++npm run uploads:cloudinary
++```
++
++It uploads every `/uploads/...` file that products, categories and past orders use and
++rewrites those paths. It is safe to run twice and leaves the local files in place.
++
+ ## How payment works
+ 
+ 1. `POST /api/orders/quote` — cart → live prices for both options (`options.upi`, `options.cod`).
+diff --git a/backend/config/env.js b/backend/config/env.js
+index 308f4f8..6e09a43 100644
+--- a/backend/config/env.js
++++ b/backend/config/env.js
+@@ -78,6 +78,14 @@ export const env = {
+ 
+   orderAlertEmail: str("ORDER_ALERT_EMAIL"),
+ 
++  // Photo + video storage. Empty = files are kept in backend/uploads.
++  cloudinary: {
++    cloudName: str("CLOUDINARY_CLOUD_NAME"),
++    apiKey: str("CLOUDINARY_API_KEY"),
++    apiSecret: process.env.CLOUDINARY_API_SECRET ? String(process.env.CLOUDINARY_API_SECRET) : "",
++    folder: str("CLOUDINARY_FOLDER", "autogadgete").replace(/^\/+|\/+$/g, "") || "autogadgete",
++  },
++
+   store: {
+     name: str("STORE_NAME", "AutoGadgete"),
+     supportEmail: str("SUPPORT_EMAIL"),
+@@ -128,6 +136,14 @@ export function checkEnv() {
+     warnings.push("SMTP is not set — order emails will be skipped (orders still work).");
+   }
+ 
++  const cloud = env.cloudinary;
++  const cloudSet = [cloud.cloudName, cloud.apiKey, cloud.apiSecret].filter(Boolean).length;
++  if (cloudSet > 0 && cloudSet < 3) {
++    errors.push("Cloudinary is half set up — fill in all of CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET (or leave all three empty).");
++  } else if (cloudSet === 0 && env.isProd) {
++    warnings.push("Cloudinary is not set — uploads are saved on this server's disk. On Render/Railway they disappear on every restart.");
++  }
++
+   if (!env.razorpay.keyId && !env.store.codEnabled) {
+     errors.push("No payment method is available: add Razorpay keys or set COD_ENABLED=true.");
+   }
+@@ -136,4 +152,6 @@ export function checkEnv() {
+ }
+ 
+ export const isRazorpayConfigured = () => Boolean(env.razorpay.keyId && env.razorpay.keySecret);
++export const isCloudinaryConfigured = () =>
++  Boolean(env.cloudinary.cloudName && env.cloudinary.apiKey && env.cloudinary.apiSecret);
+ export const isSmtpConfigured = () => Boolean(env.smtp.host && env.smtp.user && env.smtp.pass);
+diff --git a/backend/middleware/uploadMiddleware.js b/backend/middleware/uploadMiddleware.js
+index 700cd1a..efb0c84 100644
+--- a/backend/middleware/uploadMiddleware.js
++++ b/backend/middleware/uploadMiddleware.js
+@@ -1,11 +1,13 @@
+-// Admin uploads: product photos + videos, category images. Files are saved
+-// to backend/uploads and served from /uploads/<file> (videos stream with
+-// Range requests, so they can be skipped through without downloading).
++// Admin uploads: product photos + videos, category images.
++// multer first saves each file to backend/uploads; finishUploads then either
++// moves it to Cloudinary (when configured) or keeps it there, served from
++// /uploads/<file> (videos stream with Range requests). See services/mediaStorage.js.
+ import crypto from "node:crypto";
+ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+ import multer from "multer";
++import { storeFiles } from "../services/mediaStorage.js";
+ import { badRequest } from "../utils/apiResponse.js";
+ 
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+@@ -28,7 +30,7 @@ const storage = multer.diskStorage({
+ 
+ const upload = multer({
+   storage,
+-  // The biggest allowed file; images are held to MAX_IMAGE_MB by checkUploadSizes.
++  // The biggest allowed file; images are held to MAX_IMAGE_MB by finishUploads.
+   limits: { fileSize: MAX_VIDEO_MB * 1024 * 1024, files: 11 },
+   fileFilter: (req, file, cb) => {
+     if (extensionFor(file)) return cb(null, true);
+@@ -52,17 +54,26 @@ export const productMedia = upload.fields([
+ 
+ const allFiles = (req) => (req.file ? [req.file] : Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat());
+ 
+-// Rejects (and deletes) any image over MAX_IMAGE_MB. Use after productMedia / upload.single.
+-export function checkUploadSizes(req, res, next) {
++// Use after productMedia / upload.single: rejects (and deletes) any image over
++// MAX_IMAGE_MB, then stores the files (Cloudinary or local disk).
++export async function finishUploads(req, res, next) {
+   const files = allFiles(req);
+   const tooBig = files.find((file) => !isVideoField(file) && file.size > MAX_IMAGE_MB * 1024 * 1024);
+-  if (!tooBig) return next();
+-  for (const file of files) fs.rm(file.path, { force: true }, () => {});
+-  next(badRequest(`Each image must be ${MAX_IMAGE_MB} MB or smaller ("${tooBig.originalname}" is too big).`));
++  if (tooBig) {
++    for (const file of files) fs.rm(file.path, { force: true }, () => {});
++    throw badRequest(`Each image must be ${MAX_IMAGE_MB} MB or smaller ("${tooBig.originalname}" is too big).`);
++  }
++  try {
++    await storeFiles(files, isVideoField);
++  } catch (error) {
++    console.error("Upload to Cloudinary failed:", error?.message || error);
++    throw badRequest(`Upload failed: ${error?.message || "Cloudinary did not accept the file"}. Please try again.`);
++  }
++  next();
+ }
+ 
+-// "/uploads/<name>" for every uploaded file of one field ("images", "videos", "image").
++// Stored URL for every uploaded file of one field ("images", "videos", "image").
+ export const uploadedPaths = (req, field = "images") =>
+   allFiles(req)
+     .filter((file) => (field === "images" ? !isVideoField(file) : file.fieldname === field))
+-    .map((file) => `/uploads/${file.filename}`);
++    .map((file) => file.url || `/uploads/${file.filename}`);
+diff --git a/backend/package-lock.json b/backend/package-lock.json
+index 9db9727..32a8e2e 100644
+--- a/backend/package-lock.json
++++ b/backend/package-lock.json
+@@ -9,6 +9,7 @@
+       "version": "1.0.0",
+       "dependencies": {
+         "bcryptjs": "^3.0.2",
++        "cloudinary": "^2.11.0",
+         "compression": "^1.8.1",
+         "cors": "^2.8.5",
+         "dotenv": "^17.2.3",
+@@ -203,6 +204,18 @@
+         "url": "https://github.com/sponsors/ljharb"
+       }
+     },
++    "node_modules/cloudinary": {
++      "version": "2.11.0",
++      "resolved": "https://registry.npmjs.org/cloudinary/-/cloudinary-2.11.0.tgz",
++      "integrity": "sha512-o2pAkDDqrzPFE/mn9GCfFjBIGQmPs++Ts6rtkFl4vY528DNHiMovKWjH16HBjeGa9iwI7eAad24aWN2emT0aww==",
++      "license": "MIT",
++      "dependencies": {
++        "lodash": "^4.17.23"
++      },
++      "engines": {
++        "node": ">=9"
++      }
++    },
+     "node_modules/compressible": {
+       "version": "2.0.18",
+       "resolved": "https://registry.npmjs.org/compressible/-/compressible-2.0.18.tgz",
+@@ -814,6 +827,12 @@
+         "node": ">=12.0.0"
+       }
+     },
++    "node_modules/lodash": {
++      "version": "4.18.1",
++      "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz",
++      "integrity": "sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==",
++      "license": "MIT"
++    },
+     "node_modules/lodash.includes": {
+       "version": "4.3.0",
+       "resolved": "https://registry.npmjs.org/lodash.includes/-/lodash.includes-4.3.0.tgz",
+diff --git a/backend/package.json b/backend/package.json
+index 1bedbd9..ccdb168 100644
+--- a/backend/package.json
++++ b/backend/package.json
+@@ -8,13 +8,15 @@
+   "scripts": {
+     "start": "node server.js",
+     "dev": "node --watch server.js",
+-    "seed": "node scripts/seed.js"
++    "seed": "node scripts/seed.js",
++    "uploads:cloudinary": "node scripts/moveUploadsToCloudinary.js"
+   },
+   "engines": {
+     "node": ">=20"
+   },
+   "dependencies": {
+     "bcryptjs": "^3.0.2",
++    "cloudinary": "^2.11.0",
+     "compression": "^1.8.1",
+     "cors": "^2.8.5",
+     "dotenv": "^17.2.3",
+diff --git a/backend/routes/categoryRoutes.js b/backend/routes/categoryRoutes.js
+index 407e4d8..17d939c 100644
+--- a/backend/routes/categoryRoutes.js
++++ b/backend/routes/categoryRoutes.js
+@@ -1,7 +1,7 @@
+ import { Router } from "express";
+ import { adminListCategories, createCategory, deleteCategory, getCategory, listCategories, updateCategory } from "../controllers/categoryController.js";
+ import { admin, protect } from "../middleware/authMiddleware.js";
+-import upload, { checkUploadSizes } from "../middleware/uploadMiddleware.js";
++import upload, { finishUploads } from "../middleware/uploadMiddleware.js";
+ 
+ const router = Router();
+ 
+@@ -9,8 +9,8 @@ router.get("/", listCategories);
+ router.get("/admin/all", protect, admin, adminListCategories); // above "/:slug"
+ router.get("/:slug", getCategory);
+ 
+-router.post("/", protect, admin, upload.single("image"), checkUploadSizes, createCategory);
+-router.patch("/:id", protect, admin, upload.single("image"), checkUploadSizes, updateCategory);
++router.post("/", protect, admin, upload.single("image"), finishUploads, createCategory);
++router.patch("/:id", protect, admin, upload.single("image"), finishUploads, updateCategory);
+ router.delete("/:id", protect, admin, deleteCategory);
+ 
+ export default router;
+diff --git a/backend/routes/productRoutes.js b/backend/routes/productRoutes.js
+index f9bb939..f8f0bed 100644
+--- a/backend/routes/productRoutes.js
++++ b/backend/routes/productRoutes.js
+@@ -9,7 +9,7 @@ import {
+   updateProduct,
+ } from "../controllers/productController.js";
+ import { admin, protect } from "../middleware/authMiddleware.js";
+-import { checkUploadSizes, productMedia } from "../middleware/uploadMiddleware.js";
++import { finishUploads, productMedia } from "../middleware/uploadMiddleware.js";
+ 
+ const router = Router();
+ 
+@@ -18,8 +18,8 @@ router.get("/admin/all", protect, admin, adminListProducts); // above "/:slug"
+ router.get("/admin/:id", protect, admin, adminGetProduct);
+ router.get("/:slug", getProduct);
+ 
+-router.post("/", protect, admin, productMedia, checkUploadSizes, createProduct);
+-router.patch("/:id", protect, admin, productMedia, checkUploadSizes, updateProduct);
++router.post("/", protect, admin, productMedia, finishUploads, createProduct);
++router.patch("/:id", protect, admin, productMedia, finishUploads, updateProduct);
+ router.delete("/:id", protect, admin, deleteProduct);
+ 
+ export default router;
+diff --git a/backend/scripts/moveUploadsToCloudinary.js b/backend/scripts/moveUploadsToCloudinary.js
+new file mode 100644
+index 0000000..439900e
+--- /dev/null
++++ b/backend/scripts/moveUploadsToCloudinary.js
+@@ -0,0 +1,92 @@
++// One-time move: uploads every file in backend/uploads that products, categories
++// or past orders point to, then rewrites those "/uploads/..." paths to Cloudinary URLs.
++//   npm run uploads:cloudinary
++// Safe to run again: anything already on Cloudinary is skipped. Local files are not deleted.
++import fs from "node:fs";
++import path from "node:path";
++import mongoose from "mongoose";
++import { env, isCloudinaryConfigured } from "../config/env.js";
++import { connectDB } from "../config/db.js";
++import { UPLOAD_DIR } from "../middleware/uploadMiddleware.js";
++import { uploadToCloudinary } from "../services/mediaStorage.js";
++import Category from "../models/Category.js";
++import Order from "../models/Order.js";
++import Product from "../models/Product.js";
++
++const VIDEO_EXT = /\.(mp4|webm|mov)$/i;
++const moved = new Map(); // "/uploads/x.jpg" → Cloudinary URL
++const missing = new Set();
++let uploads = 0;
++
++async function cloudUrl(value) {
++  if (typeof value !== "string" || !value.startsWith("/uploads/")) return value;
++  if (moved.has(value)) return moved.get(value);
++  const file = path.join(UPLOAD_DIR, path.basename(value));
++  if (!fs.existsSync(file)) {
++    missing.add(value);
++    return value;
++  }
++  const url = await uploadToCloudinary(file, { video: VIDEO_EXT.test(file) });
++  moved.set(value, url);
++  uploads += 1;
++  console.log(`  ✓ ${value} → ${url}`);
++  return url;
++}
++
++const mapAll = async (list = []) => {
++  const out = [];
++  for (const item of list) out.push(await cloudUrl(item));
++  return out;
++};
++const changed = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
++
++async function main() {
++  if (!isCloudinaryConfigured()) {
++    console.error("Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in backend/.env first.");
++    process.exit(1);
++  }
++  await connectDB(env.mongoUri);
++  let docs = 0;
++
++  console.log("Products…");
++  for (const product of await Product.find({ $or: [{ images: /^\/uploads\// }, { videos: /^\/uploads\// }] })) {
++    const images = await mapAll(product.images);
++    const videos = await mapAll(product.videos);
++    if (changed(images, product.images) || changed(videos, product.videos)) {
++      await Product.updateOne({ _id: product._id }, { $set: { images, videos } });
++      docs += 1;
++    }
++  }
++
++  console.log("Categories…");
++  for (const category of await Category.find({ image: /^\/uploads\// })) {
++    const image = await cloudUrl(category.image);
++    if (image !== category.image) {
++      await Category.updateOne({ _id: category._id }, { $set: { image } });
++      docs += 1;
++    }
++  }
++
++  console.log("Orders…");
++  for (const order of await Order.find({ "items.image": /^\/uploads\// }, { items: 1 }).lean()) {
++    const set = {};
++    for (const [index, item] of order.items.entries()) {
++      const image = await cloudUrl(item.image);
++      if (image !== item.image) set[`items.${index}.image`] = image;
++    }
++    if (Object.keys(set).length) {
++      await Order.updateOne({ _id: order._id }, { $set: set });
++      docs += 1;
++    }
++  }
++
++  console.log(`\nDone: ${uploads} file(s) uploaded, ${docs} record(s) updated.`);
++  if (missing.size) console.warn(`⚠ ${missing.size} file(s) were not found in backend/uploads and were left as is:\n  ${[...missing].join("\n  ")}`);
++}
++
++main()
++  .catch((error) => {
++    console.error("Move failed:", error?.message || error);
++    process.exitCode = 1;
++  })
++  .finally(() => mongoose.disconnect());
+diff --git a/backend/server.js b/backend/server.js
+index c86662d..61e7fea 100644
+--- a/backend/server.js
++++ b/backend/server.js
+@@ -1,6 +1,6 @@
+ // Starts the AutoGadgete API.
+ import mongoose from "mongoose";
+-import { env, checkEnv } from "./config/env.js";
++import { env, checkEnv, isCloudinaryConfigured } from "./config/env.js";
+ import { connectDB } from "./config/db.js";
+ import { createApp } from "./app.js";
+ import User from "./models/User.js";
+@@ -44,6 +44,11 @@ async function main() {
+ 
+   await connectDB(env.mongoUri);
+   await ensureAdmin();
++  console.log(
++    isCloudinaryConfigured()
++      ? `Uploads → Cloudinary (${env.cloudinary.cloudName}/${env.cloudinary.folder})`
++      : "Uploads → local folder backend/uploads (set CLOUDINARY_* in .env for deploys)",
++  );
+ 
+   const server = createApp().listen(env.port, () => console.log(`API running on http://localhost:${env.port}`));
+   const stopSweep = startPaymentSweep();
+diff --git a/backend/services/mediaStorage.js b/backend/services/mediaStorage.js
+new file mode 100644
+index 0000000..54762b4
+--- /dev/null
++++ b/backend/services/mediaStorage.js
+@@ -0,0 +1,57 @@
++// Where uploaded photos and videos live.
++//   • Cloudinary keys set  → files go to Cloudinary; the database stores their https URLs.
++//   • No keys (local dev)  → files stay in backend/uploads; the database stores "/uploads/<file>".
++// Use Cloudinary for any host whose disk is wiped on restart (Render, Railway, …).
++import fs from "node:fs/promises";
++import { v2 as cloudinary } from "cloudinary";
++import { env, isCloudinaryConfigured } from "../config/env.js";
++
++export { isCloudinaryConfigured };
++
++if (isCloudinaryConfigured()) {
++  cloudinary.config({
++    cloud_name: env.cloudinary.cloudName,
++    api_key: env.cloudinary.apiKey,
++    api_secret: env.cloudinary.apiSecret,
++    secure: true,
++  });
++}
++
++// Images get automatic format + quality (WebP/AVIF, smaller files) from Cloudinary's CDN.
++const optimisedImageUrl = (url) => url.replace("/image/upload/", "/image/upload/f_auto,q_auto/");
++
++// Uploads one local file to Cloudinary and returns its public URL.
++export async function uploadToCloudinary(filePath, { video = false } = {}) {
++  const options = {
++    folder: `${env.cloudinary.folder}/${video ? "videos" : "images"}`,
++    resource_type: video ? "video" : "image",
++  };
++  const result = video
++    ? // Videos go up in 20 MB chunks so big files don't time out.
++      await new Promise((resolve, reject) =>
++        cloudinary.uploader.upload_large(filePath, { ...options, chunk_size: 20 * 1024 * 1024 }, (error, res) =>
++          error ? reject(error) : resolve(res),
++        ),
++      )
++    : await cloudinary.uploader.upload(filePath, options);
++  if (!result?.secure_url) throw new Error("Cloudinary did not return a URL.");
++  return video ? result.secure_url : optimisedImageUrl(result.secure_url);
++}
++
++// Sends every multer file to Cloudinary (in parallel) and sets file.url.
++// The temporary copy on disk is always removed afterwards.
++export async function storeFiles(files, isVideo) {
++  if (!isCloudinaryConfigured()) {
++    for (const file of files) file.url = `/uploads/${file.filename}`;
++    return;
++  }
++  try {
++    await Promise.all(
++      files.map(async (file) => {
++        file.url = await uploadToCloudinary(file.path, { video: isVideo(file) });
++      }),
++    );
++  } finally {
++    await Promise.all(files.map((file) => fs.rm(file.path, { force: true })));
++  }
++}
+-- 
+2.43.0
+
