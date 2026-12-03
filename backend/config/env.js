@@ -27,6 +27,13 @@ const bool = (name, fallback) => {
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const stripSlash = (url) => url.replace(/\/+$/, "");
 
+// WhatsApp number as wa.me wants it: digits only, with country code (10-digit Indian numbers get 91).
+const waNumber = (value) => {
+  const digits = String(value || "").replace(/\D/g, "").replace(/^0+/, "");
+  if (digits.length === 10) return `91${digits}`;
+  return digits.length >= 11 && digits.length <= 15 ? digits : "";
+};
+
 // Some home/office networks (and Node on Windows) can't look up MongoDB Atlas
 // "mongodb+srv://" addresses (error: querySrv ECONNREFUSED). FORCE_PUBLIC_DNS=true
 // makes Node ask Google / Cloudflare DNS instead.
@@ -90,6 +97,7 @@ export const env = {
     name: str("STORE_NAME", "AutoGadgete"),
     supportEmail: str("SUPPORT_EMAIL"),
     supportPhone: str("SUPPORT_PHONE"),
+    whatsapp: waNumber(str("WHATSAPP_NUMBER") || str("SUPPORT_PHONE")),
 
     upiDiscountPercent: clamp(int("UPI_DISCOUNT_PERCENT", 0), 0, 90),
     codEnabled: bool("COD_ENABLED", true),

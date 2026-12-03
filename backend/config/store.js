@@ -114,7 +114,7 @@ export function publicStoreConfig() {
         delivery: deliveryFor("cod"),
       },
     },
-    support: { email: env.store.supportEmail, phone: env.store.supportPhone },
+    support: { email: env.store.supportEmail, phone: env.store.supportPhone, whatsapp: env.store.whatsapp },
     states: INDIAN_STATES,
     vehicleTypes: VEHICLE_TYPES,
   };

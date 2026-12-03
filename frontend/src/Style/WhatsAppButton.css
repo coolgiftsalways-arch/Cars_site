@@ -1,0 +1,67 @@
+/* Floating WhatsApp "Chat with us" button — sits above the floating cart button. */
+.wa-float {
+  position: fixed;
+  right: 24px;
+  bottom: 104px;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 20px 12px 14px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #fff;
+  font: 700 15px "Inter", sans-serif;
+  text-decoration: none;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(37, 211, 102, 0.55);
+  animation: wa-pulse 2.6s ease-out infinite;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.wa-float:hover {
+  background: #1ebe5b;
+  transform: translateY(-2px);
+}
+
+.wa-float svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+@keyframes wa-pulse {
+  0% {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(37, 211, 102, 0.5);
+  }
+  70%,
+  100% {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), 0 0 0 14px rgba(37, 211, 102, 0);
+  }
+}
+
+/* phones: round icon only */
+@media (max-width: 600px) {
+  .wa-float {
+    right: 16px;
+    bottom: 88px;
+    width: 54px;
+    height: 54px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .wa-float span {
+    display: none;
+  }
+
+  .wa-float svg {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-float {
+    animation: none;
+  }
+}
