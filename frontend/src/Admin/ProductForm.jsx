@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { api, assetUrl } from "../api/client";
@@ -51,13 +51,47 @@ function MediaList({ field, items, onMove, onRemove }) {
   );
 }
 
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const sizeText = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`);
+
+// Files picked but not saved yet: shown straight away, each with a remove button.
+function PendingList({ kind, items, onRemove }) {
+  if (!items.length) return null;
+  return (
+    <div className="ad-images ad-pending">
+      {items.map((item) => {
+        const tooBig = kind === "videos" && item.file.size > MAX_VIDEO_BYTES;
+        return (
+          <figure key={item.url} className={tooBig ? "is-bad" : ""} title={item.file.name}>
+            {kind === "videos" ? <video src={item.url} muted controls preload="metadata" /> : <img src={item.url} alt="" />}
+            <figcaption className="ad-new-badge">{tooBig ? "Too big" : "New"}</figcaption>
+            <span className="ad-pending-size">{sizeText(item.file.size)}</span>
+            <div>
+              <button type="button" onClick={() => onRemove(item)} aria-label={`Remove ${item.file.name}`}>
+                <X size={14} />
+              </button>
+            </div>
+          </figure>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ProductForm() {
   const { id } = useParams();
   const isNew = !id;
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
+  // Picked files with a preview URL each: [{ file, url }].
   const [files, setFiles] = useState([]);
   const [videoFiles, setVideoFiles] = useState([]);
+  const pendingRef = useRef([]);
+  useEffect(() => {
+    pendingRef.current = [...files, ...videoFiles];
+  }, [files, videoFiles]);
+  // Free the preview URLs when leaving the page.
+  useEffect(() => () => pendingRef.current.forEach((item) => URL.revokeObjectURL(item.url)), []);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(!isNew);
   const [busy, setBusy] = useState(false);
@@ -100,7 +134,23 @@ export default function ProductForm() {
   };
   const removeMedia = (field, src) => setForm({ ...form, [field]: form[field].filter((item) => item !== src) });
 
-  const tooBigVideo = videoFiles.find((file) => file.size > 100 * 1024 * 1024);
+  // Add picked files to the list (picking again adds more instead of replacing).
+  const pick = (setList) => (event) => {
+    const picked = [...event.target.files].map((file) => ({ file, url: URL.createObjectURL(file) }));
+    setList((list) => [...list, ...picked]);
+    event.target.value = ""; // lets the same file be picked again after removing it
+  };
+  const unpick = (setList) => (item) => {
+    URL.revokeObjectURL(item.url);
+    setList((list) => list.filter((entry) => entry !== item));
+  };
+  const clearPicked = () => {
+    [...files, ...videoFiles].forEach((item) => URL.revokeObjectURL(item.url));
+    setFiles([]);
+    setVideoFiles([]);
+  };
+
+  const tooBigVideo = videoFiles.find((item) => item.file.size > MAX_VIDEO_BYTES)?.file;
 
   const submit = async (event) => {
     event.preventDefault();
@@ -128,14 +178,12 @@ export default function ProductForm() {
     if (!fields.slug) delete fields.slug;
     ["id", "inStock", "rating", "numReviews"].forEach((key) => delete fields[key]);
     Object.entries(fields).forEach(([key, value]) => body.append(key, value));
-    files.forEach((file) => body.append("images", file));
-    videoFiles.forEach((file) => body.append("videos", file));
+    files.forEach((item) => body.append("images", item.file));
+    videoFiles.forEach((item) => body.append("videos", item.file));
 
     try {
       const product = await api(isNew ? "/products" : `/products/${id}`, { method: isNew ? "POST" : "PATCH", body });
-      setFiles([]);
-      setVideoFiles([]);
-      event.target.reset(); // clear the file pickers
+      clearPicked();
       if (isNew) return navigate(`/admin/products/${product.id}`, { replace: true });
       setForm((current) => ({ ...current, images: product.images, videos: product.videos, slug: product.slug }));
       setSaved(true);
@@ -186,8 +234,9 @@ export default function ProductForm() {
             <MediaList field="images" items={form.images} onMove={move} onRemove={removeMedia} />
             <label>
               Add images (JPG, PNG, WebP · max 5 MB each · up to 8 at a time)
-              <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(e) => setFiles([...e.target.files])} />
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={pick(setFiles)} />
             </label>
+            <PendingList kind="images" items={files} onRemove={unpick(setFiles)} />
             {files.length > 0 && <p className="ad-muted">{files.length} new image(s) will upload when you save.</p>}
           </section>
 
@@ -196,12 +245,13 @@ export default function ProductForm() {
             <MediaList field="videos" items={form.videos} onMove={move} onRemove={removeMedia} />
             <label>
               Add videos (MP4, WebM or MOV · max 100 MB each · up to 3 at a time)
-              <input type="file" accept="video/mp4,video/webm,video/quicktime" multiple onChange={(e) => setVideoFiles([...e.target.files])} />
+              <input type="file" accept="video/mp4,video/webm,video/quicktime" multiple onChange={pick(setVideoFiles)} />
             </label>
+            <PendingList kind="videos" items={videoFiles} onRemove={unpick(setVideoFiles)} />
             {videoFiles.length > 0 && (
               <p className={tooBigVideo ? "ad-alert" : "ad-muted"}>
                 {tooBigVideo
-                  ? `"${tooBigVideo.name}" is over 100 MB. Compress it (e.g. with HandBrake) or pick a shorter clip.`
+                  ? `"${tooBigVideo.name}" is over 100 MB. Remove it, then compress it (e.g. with HandBrake) or pick a shorter clip.`
                   : `${videoFiles.length} new video(s) will upload when you save. Big videos can take a minute.`}
               </p>
             )}
