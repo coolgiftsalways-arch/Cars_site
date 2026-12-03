@@ -1,0 +1,447 @@
+
+/* =========================================
+   AUTOGADGETE — PREMIUM NAVBAR
+========================================= */
+
+.ag-navbar-wrapper {
+     --nav-lime: #b7f34a;
+
+     position: fixed;
+     inset: 0 0 auto;
+     z-index: 10000;
+
+     width: 100%;
+     padding: 20px clamp(18px, 4.2vw, 72px);
+
+     background: transparent;
+     border-bottom: 1px solid transparent;
+
+     transition:
+          background 0.45s ease,
+          border-color 0.45s ease,
+          padding 0.45s cubic-bezier(.2, .7, .2, 1),
+          box-shadow 0.45s ease;
+}
+
+/* SCROLLED NAVBAR */
+
+.ag-navbar-wrapper.is-scrolled {
+     padding-top: 12px;
+     padding-bottom: 12px;
+
+     background: rgba(7, 9, 7, 0.84);
+     border-color: rgba(255, 255, 255, 0.09);
+
+     box-shadow: 0 12px 45px rgba(0, 0, 0, 0.2);
+
+     -webkit-backdrop-filter: blur(22px);
+     backdrop-filter: blur(22px);
+}
+
+/* NAVBAR INNER */
+
+.ag-navbar-inner {
+     width: 100%;
+     max-width: 1600px;
+     min-height: 54px;
+
+     margin: auto;
+
+     display: grid;
+     grid-template-columns: 1fr 1fr 1fr;
+     align-items: center;
+}
+
+/* =========================================
+   BRAND LOGO
+========================================= */
+
+.ag-brand {
+     display: inline-flex;
+     align-items: center;
+     gap: 11px;
+
+     width: fit-content;
+
+     color: #f5f5ef;
+     text-decoration: none;
+
+     font-size: 17px;
+     font-weight: 900;
+     letter-spacing: -.8px;
+
+     white-space: nowrap;
+}
+
+.ag-brand-accent {
+     color: var(--nav-lime);
+}
+
+.ag-brand b {
+     color: var(--nav-lime);
+}
+
+.ag-brand-symbol {
+     height: 25px;
+
+     display: flex;
+     align-items: center;
+     gap: 3px;
+
+     transform: skew(-22deg);
+}
+
+.ag-brand-symbol i {
+     display: block;
+
+     width: 4px;
+     height: 17px;
+
+     background: #f5f5ef;
+}
+
+.ag-brand-symbol i:nth-child(2) {
+     height: 24px;
+     background: var(--nav-lime);
+}
+
+.ag-brand-symbol i:nth-child(3) {
+     height: 13px;
+     background: #f5f5ef;
+}
+
+/* =========================================
+   NAVIGATION LINKS
+========================================= */
+
+.ag-nav-links {
+     display: flex;
+     justify-content: center;
+     align-items: center;
+
+     gap: clamp(20px, 3.1vw, 48px);
+}
+
+.ag-nav-links a {
+     display: inline-flex;
+     align-items: center;
+     gap: 7px;
+
+     color: rgba(255, 255, 255, .67);
+     text-decoration: none;
+
+     font-size: 10px;
+     font-weight: 750;
+     letter-spacing: 1.55px;
+
+     white-space: nowrap;
+
+     transition: color .25s ease;
+}
+
+.ag-nav-links a small {
+     color: var(--nav-lime);
+
+     font-size: 8px;
+     font-weight: 800;
+
+     opacity: .8;
+}
+
+.ag-nav-links a:hover,
+.ag-nav-links a.active {
+     color: var(--nav-lime);
+}
+
+/* =========================================
+   RIGHT SIDE ACTIONS
+========================================= */
+
+.ag-nav-actions {
+     display: flex;
+     justify-content: flex-end;
+     align-items: center;
+
+     gap: 22px;
+}
+
+.ag-nav-icon,
+.ag-bag-link,
+.ag-menu-toggle {
+     color: #f5f5ef;
+     background: none;
+     border: 0;
+
+     display: inline-flex;
+     align-items: center;
+     justify-content: center;
+
+     cursor: pointer;
+     text-decoration: none;
+
+     transition:
+          color .25s ease,
+          transform .25s ease;
+}
+
+.ag-nav-icon:hover,
+.ag-bag-link:hover {
+     color: var(--nav-lime);
+     transform: translateY(-2px);
+}
+
+/* =========================================
+   SHOP COLLECTION BUTTON
+========================================= */
+
+.ag-shop-link {
+     display: inline-flex;
+     align-items: center;
+     justify-content: center;
+
+     gap: 12px;
+
+     padding: 12px 15px;
+
+     color: #11140d;
+     background: var(--nav-lime);
+
+     text-decoration: none;
+
+     font-size: 9px;
+     font-weight: 900;
+     letter-spacing: 1px;
+
+     white-space: nowrap;
+
+     transition:
+          background .25s ease,
+          transform .25s ease,
+          box-shadow .25s ease;
+}
+
+.ag-shop-link:hover {
+     background: #d0ff80;
+     transform: translateY(-2px);
+
+     box-shadow: 0 5px 20px rgba(183, 243, 74, .2);
+}
+
+/* =========================================
+   SHOPPING BAG
+========================================= */
+
+.ag-bag-link {
+     position: relative;
+}
+
+.ag-bag-link span {
+     position: absolute;
+
+     top: -8px;
+     right: -9px;
+
+     width: 15px;
+     height: 15px;
+
+     border-radius: 50%;
+
+     display: grid;
+     place-items: center;
+
+     background: var(--nav-lime);
+     color: #111;
+
+     font-size: 9px;
+     font-weight: 900;
+}
+
+/* =========================================
+   MOBILE MENU BUTTON
+========================================= */
+
+.ag-menu-toggle {
+     display: none;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 1100px) {
+     .ag-navbar-wrapper {
+          padding-left: 25px;
+          padding-right: 25px;
+     }
+
+     .ag-navbar-inner {
+          grid-template-columns: auto 1fr auto;
+          gap: 25px;
+     }
+
+     .ag-nav-links {
+          gap: 22px;
+     }
+
+     .ag-nav-actions {
+          gap: 17px;
+     }
+
+     .ag-shop-link {
+          padding: 11px 12px;
+     }
+}
+
+/* =========================================
+   MOBILE / TABLET MENU
+========================================= */
+
+@media (max-width: 900px) {
+     .ag-navbar-inner {
+          grid-template-columns: 1fr auto;
+          gap: 15px;
+     }
+
+     .ag-nav-links {
+          position: absolute;
+
+          top: calc(100% + 12px);
+          left: 18px;
+          right: 18px;
+
+          padding: 12px 22px;
+
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+
+          gap: 0;
+
+          background: rgba(8, 10, 7, .97);
+
+          border: 1px solid rgba(183, 243, 74, .22);
+
+          opacity: 0;
+          visibility: hidden;
+
+          transform: translateY(-10px);
+
+          transition:
+               opacity .3s ease,
+               transform .3s ease,
+               visibility .3s ease;
+
+          -webkit-backdrop-filter: blur(20px);
+          backdrop-filter: blur(20px);
+     }
+
+     .ag-nav-links.is-open {
+          opacity: 1;
+          visibility: visible;
+          transform: translateY(0);
+     }
+
+     .ag-nav-links a {
+          padding: 17px 0;
+
+          border-bottom: 1px solid rgba(255, 255, 255, .08);
+     }
+
+     .ag-nav-links a:last-child {
+          border-bottom: 0;
+     }
+
+     .ag-menu-toggle {
+          display: inline-flex;
+     }
+
+     .ag-nav-actions {
+          gap: 17px;
+     }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 520px) {
+     .ag-navbar-wrapper {
+          padding: 13px 17px;
+     }
+
+     .ag-navbar-wrapper.is-scrolled {
+          padding: 9px 17px;
+     }
+
+     .ag-navbar-inner {
+          min-height: 45px;
+     }
+
+     .ag-brand {
+          font-size: 15px;
+          gap: 8px;
+     }
+
+     .ag-brand-symbol {
+          height: 22px;
+     }
+
+     .ag-brand-symbol i:nth-child(2) {
+          height: 21px;
+     }
+
+     .ag-nav-icon {
+          display: none;
+     }
+
+     .ag-shop-link {
+          padding: 10px 11px;
+          font-size: 8px;
+          gap: 5px;
+     }
+
+     .ag-nav-actions {
+          gap: 14px;
+     }
+}
+
+/* =========================================
+   EXTRA SMALL MOBILE
+========================================= */
+
+@media (max-width: 360px) {
+     .ag-navbar-wrapper {
+          padding-left: 12px;
+          padding-right: 12px;
+     }
+
+     .ag-brand {
+          font-size: 13px;
+     }
+
+     .ag-shop-link {
+          padding: 9px;
+          font-size: 7px;
+     }
+
+     .ag-nav-actions {
+          gap: 10px;
+     }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+     .ag-navbar-wrapper,
+     .ag-nav-links,
+     .ag-nav-links a,
+     .ag-shop-link,
+     .ag-nav-icon,
+     .ag-bag-link {
+          transition: none !important;
+     }
+}
+
