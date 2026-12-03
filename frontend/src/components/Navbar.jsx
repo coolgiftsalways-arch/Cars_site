@@ -1,34 +1,52 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useEffect } from "react";
+
+import { Link, useLocation } from "react-router-dom";
+
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-import {
-  ArrowUpRight,
-  Menu,
-  Search,
-  ShoppingBag,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Menu, Search, ShoppingBag, X } from "lucide-react";
 
 import "../Style/Navbar.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// NAVIGATION LINKS
 const links = [
-  { label: "HOME", href: "#home" },
-  { label: "BIKES", href: "#bikes" },
-  { label: "CARS", href: "#cars" },
-  { label: "CYCLES", href: "#cycles" },
+  { label: "HOME", href: "/" },
+  { label: "BIKES", href: "/bikes" },
+  { label: "CARS", href: "/cars" },
+  { label: "CYCLES", href: "/cycles" },
 ];
 
 export default function Navbar() {
   const navRef = useRef(null);
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeLink, setActiveLink] = useState("HOME");
 
+  const location = useLocation();
+
+  // AUTOMATIC ACTIVE NAVIGATION
+  useEffect(() => {
+    const currentPath = location.pathname;
+
+    if (currentPath === "/bikes") {
+      setActiveLink("BIKES");
+    } else if (currentPath === "/cars") {
+      setActiveLink("CARS");
+    } else if (currentPath === "/cycles") {
+      setActiveLink("CYCLES");
+    } else {
+      setActiveLink("HOME");
+    }
+
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  // GSAP NAVBAR ANIMATION
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
-      // Navbar entrance animation
       gsap.fromTo(
         ".ag-navbar-inner",
         {
@@ -43,26 +61,19 @@ export default function Navbar() {
           duration: 1,
           ease: "power4.out",
           delay: 0.15,
-        }
+        },
       );
 
-      // Glass effect when scrolling
       ScrollTrigger.create({
         start: 55,
         end: 999999,
 
         onUpdate: (self) => {
-          navRef.current?.classList.toggle(
-            "is-scrolled",
-            self.scroll() > 55
-          );
+          navRef.current?.classList.toggle("is-scrolled", self.scroll() > 55);
         },
 
         onRefresh: (self) => {
-          navRef.current?.classList.toggle(
-            "is-scrolled",
-            self.scroll() > 55
-          );
+          navRef.current?.classList.toggle("is-scrolled", self.scroll() > 55);
         },
       });
     }, navRef);
@@ -70,31 +81,29 @@ export default function Navbar() {
     return () => ctx.revert();
   }, []);
 
-  // Close mobile menu
+  // CLOSE MOBILE MENU
   const closeMenu = () => {
     setMenuOpen(false);
   };
 
-  // Update active navigation link
+  // HANDLE NAVIGATION
   const handleNavigation = (label) => {
     setActiveLink(label);
     closeMenu();
   };
 
-  return (
-    <header
-      ref={navRef}
-      className="ag-navbar-wrapper"
-    >
-      <nav
-        className="ag-navbar-inner"
-        aria-label="Main navigation"
-      >
+  // TOGGLE MOBILE MENU
+  const toggleMenu = () => {
+    setMenuOpen((previous) => !previous);
+  };
 
+  return (
+    <header ref={navRef} className="ag-navbar-wrapper">
+      <nav className="ag-navbar-inner" aria-label="Main navigation">
         {/* BRAND LOGO */}
 
-        <a
-          href="#home"
+        <Link
+          to="/"
           className="ag-brand"
           onClick={() => handleNavigation("HOME")}
           aria-label="AutoGadgete home"
@@ -107,101 +116,69 @@ export default function Navbar() {
 
           <span>
             AUTO
-            <span className="ag-brand-accent">
-              GADGETE
-            </span>
+            <span className="ag-brand-accent">GADGETE</span>
             <b>.</b>
           </span>
-        </a>
+        </Link>
 
         {/* NAVIGATION LINKS */}
 
-        <div
-          className={`ag-nav-links ${
-            menuOpen ? "is-open" : ""
-          }`}
-        >
+        <div className={`ag-nav-links ${menuOpen ? "is-open" : ""}`}>
           {links.map((link, index) => (
-            <a
+            <Link
               key={link.label}
-              href={link.href}
-              className={
-                activeLink === link.label ? "active" : ""
-              }
+              to={link.href}
+              className={activeLink === link.label ? "active" : ""}
               onClick={() => handleNavigation(link.label)}
             >
-              <small>
-                0{index + 1}
-              </small>
+              <small>0{index + 1}</small>
 
               {link.label}
-            </a>
+            </Link>
           ))}
         </div>
 
         {/* RIGHT SIDE ACTIONS */}
 
         <div className="ag-nav-actions">
-
           {/* SEARCH */}
 
-          <button
-            className="ag-nav-icon"
-            type="button"
-            aria-label="Search"
-          >
-            <Search
-              size={19}
-              strokeWidth={1.7}
-            />
+          <button className="ag-nav-icon" type="button" aria-label="Search">
+            <Search size={19} strokeWidth={1.7} />
           </button>
 
           {/* SHOP COLLECTION */}
 
-          <a
-            className="ag-shop-link"
-            href="#explore"
-            onClick={closeMenu}
-          >
+          <Link className="ag-shop-link" to="/#explore" onClick={closeMenu}>
             <span>SHOP COLLECTION</span>
 
-            <ArrowUpRight
-              size={16}
-              strokeWidth={2}
-            />
-          </a>
+            <ArrowUpRight size={16} strokeWidth={2} />
+          </Link>
 
           {/* SHOPPING BAG */}
 
-          <a
+          <Link
             className="ag-bag-link"
-            href="#cart"
+            to="/#cart"
             aria-label="Shopping bag"
+            onClick={closeMenu}
           >
-            <ShoppingBag
-              size={19}
-              strokeWidth={1.7}
-            />
+            <ShoppingBag size={19} strokeWidth={1.7} />
 
             <span>0</span>
-          </a>
+          </Link>
 
-          {/* MOBILE MENU */}
+          {/* MOBILE MENU BUTTON */}
 
           <button
             className="ag-menu-toggle"
             type="button"
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={toggleMenu}
             aria-label="Toggle menu"
             aria-expanded={menuOpen}
           >
-            {menuOpen ? (
-              <X size={23} />
-            ) : (
-              <Menu size={23} />
-            )}
+            {menuOpen ? <X size={23} /> : <Menu size={23} />}
           </button>
-
         </div>
       </nav>
     </header>
