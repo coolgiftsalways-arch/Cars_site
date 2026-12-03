@@ -1,5 +1,6 @@
 // Reads backend/.env once and exposes every setting the server uses.
 // Nothing else in the codebase touches process.env directly.
+import dns from "node:dns";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
@@ -25,6 +26,11 @@ const bool = (name, fallback) => {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const stripSlash = (url) => url.replace(/\/+$/, "");
+
+// Some home/office networks (and Node on Windows) can't look up MongoDB Atlas
+// "mongodb+srv://" addresses (error: querySrv ECONNREFUSED). FORCE_PUBLIC_DNS=true
+// makes Node ask Google / Cloudflare DNS instead.
+if (bool("FORCE_PUBLIC_DNS", false)) dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const nodeEnv = str("NODE_ENV", "development");
 
