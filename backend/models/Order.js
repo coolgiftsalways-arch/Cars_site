@@ -108,6 +108,28 @@ const orderSchema = new mongoose.Schema(
       trackingUrl: { type: String, trim: true, maxlength: 500, default: "" },
       shippedAt: Date,
       deliveredAt: Date,
+      estimatedDelivery: Date,
+
+      // Shipway (filled in by the Shipway buttons in Admin → Orders)
+      provider: String, // "shipway"
+      shipwayOrderId: String, // order number in Shipway if different (AGT-XXXXXXXX-R1 after a resend)
+      carrierId: String, // Shipway courier id
+      pushedAt: Date, // when the order was sent to Shipway
+      manifestId: String,
+      labelUrl: String,
+      pickupDate: String,
+      // Parcel sent to Shipway (set in the admin panel; otherwise the SHIPWAY_* defaults)
+      parcel: { weightKg: Number, lengthCm: Number, breadthCm: Number, heightCm: Number },
+      providerStatus: String, // latest status text from Shipway, e.g. "In transit"
+      statusCode: String, // Shipway status code, e.g. "INT", "DEL"
+      etd: String, // courier's expected delivery date
+      lastError: String,
+      testMode: String, // "mock" / "create_only" while testing
+      syncedAt: Date,
+      events: {
+        type: [{ date: String, status: String, location: String, _id: false }],
+        default: undefined,
+      },
     },
 
     cancelledAt: Date,
@@ -126,5 +148,8 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+orderSchema.index({ "shipping.awb": 1 });
+orderSchema.index({ "shipping.shipwayOrderId": 1 }, { sparse: true });
 
 export default mongoose.model("Order", orderSchema);

@@ -47,3 +47,17 @@ After a `git push`, use **Deployments → Settings and redeploy** (or auto-deplo
 - **Cloudinary keys must be set.** Without them, uploads go to the server's disk and can be lost on a redeploy.
   Old local photos: run `npm run uploads:cloudinary --prefix backend` once.
 - Check https://yourdomain.com/api/health shows `{"ok":true,"db":true}`.
+
+## Shipway (couriers + tracking)
+
+1. In Shipway: Profile → Manage Profile → copy the **License Key**. Make sure a pickup warehouse is set as default.
+2. Add to the environment variables (Hostinger → your Node.js app → Environment variables, or `backend/.env`):
+   `SHIPWAY_EMAIL`, `SHIPWAY_LICENSE_KEY`, and optionally `SHIPWAY_MODE` (`mock` to try the buttons without
+   calling Shipway, `create_only` to only add orders, `live` for real courier booking).
+3. Optional live tracking push: set `SHIPWAY_WEBHOOK_TOKEN` to a long random text, then in Shipway → Track →
+   Tracking Webhooks add `https://autogadgetsshop.in/api/delivery/updates?token=<that text>`.
+   Without it the server still checks Shipway every 3 hours (and whenever a customer opens Track Order).
+4. Redeploy. In Admin → Orders → open an order:
+   - **Send to Shipway** adds the order to Shipway (no charge). Book the courier in Shipway; the AWB shows up here by itself or with **Check now**.
+   - **Or book the courier from here** shows couriers with prices and books courier + label + pickup (charges your Shipway wallet).
+   - Cancelling the order here cancels it in Shipway too.

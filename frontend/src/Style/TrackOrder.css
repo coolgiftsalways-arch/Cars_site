@@ -757,3 +757,28 @@ a.track-details-btn {
           margin-left: 0;
      }
 }
+
+/* Courier scans from Shipway */
+.track-scans {
+     display: grid;
+     gap: 10px;
+     margin: 0 0 16px;
+     padding: 4px 0 4px 18px;
+     border-left: 2px solid rgba(182, 255, 66, 0.35);
+     list-style: none;
+}
+
+.track-scans li {
+     display: grid;
+     gap: 2px;
+}
+
+.track-scans strong {
+     color: #fff;
+     font-size: 14px;
+}
+
+.track-scans span {
+     color: #8f968b;
+     font-size: 12px;
+}

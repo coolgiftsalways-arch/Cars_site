@@ -6,6 +6,7 @@ import { createApp, hasFrontendBuild } from "./app.js";
 import Review from "./models/Review.js";
 import User from "./models/User.js";
 import { startPaymentSweep } from "./services/paymentSweep.js";
+import { startTrackingSweep } from "./services/trackingSweep.js";
 import { backgroundIdle } from "./services/background.js";
 
 // Makes sure the ADMIN_EMAIL account exists, is an admin and uses
@@ -84,7 +85,12 @@ async function main() {
     await ensureAdmin().catch((error) => console.error("⚠ Could not check the admin account:", error.message));
     // Swaps the old "one review per user" index for "one review per order".
     await Review.syncIndexes().catch((error) => console.warn("⚠ Could not update review indexes:", error.message));
-    stopSweep = startPaymentSweep();
+    const stopPayments = startPaymentSweep();
+    const stopTracking = startTrackingSweep(); // Shipway tracking every 3 hours
+    stopSweep = () => {
+      stopPayments();
+      stopTracking();
+    };
   });
 
   const shutdown = async () => {

@@ -12,6 +12,7 @@ import * as razorpay from "./paymentService.js";
 import { customerOrderEmail, newOrderAlert, sendMail } from "./emailService.js";
 import { runInBackground } from "./background.js";
 import { countCouponUse } from "./couponService.js";
+import * as shipway from "./shipway.js";
 
 // ---------- stock ----------
 
@@ -243,6 +244,16 @@ export async function changeOrderStatus(order, nextStatus, { reason = "", notify
   const isCod = order.payment.method === "cod";
 
   if (nextStatus === "cancelled") {
+    // Cancel the shipment in Shipway too (best effort — not possible once the courier has it).
+    const ship = order.shipping;
+    if (ship?.provider === "shipway" && ship.pushedAt && !ship.testMode && shipway.isConfigured()) {
+      try {
+        await shipway.cancel({ awb: ship.awb, orderNumber: shipway.shipwayId(order) });
+        ship.providerStatus = "CANCELLED";
+      } catch (error) {
+        ship.lastError = `Couldn't cancel in Shipway: ${error.message}`;
+      }
+    }
     if (order.stockReserved) {
       await releaseStock(order.items);
       order.stockReserved = false;

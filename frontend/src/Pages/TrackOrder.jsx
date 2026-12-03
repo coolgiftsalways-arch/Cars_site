@@ -265,6 +265,7 @@ function TrackOrder() {
               <Truck size={20} />
               <span>
                 {order.tracking.courier || "Courier"} · AWB <strong>{order.tracking.awb}</strong>
+                {order.tracking.status && <small> · {order.tracking.status}</small>}
               </span>
               {order.tracking.trackingUrl && (
                 <a href={order.tracking.trackingUrl} target="_blank" rel="noreferrer">
@@ -272,6 +273,21 @@ function TrackOrder() {
                 </a>
               )}
             </div>
+          )}
+
+          {/* COURIER SCANS (from Shipway) */}
+          {order.courierEvents?.length > 0 && (
+            <ol className="track-scans">
+              {order.courierEvents.slice(0, 6).map((event, index) => (
+                <li key={index}>
+                  <strong>{event.message}</strong>
+                  <span>
+                    {event.date}
+                    {event.location ? ` · ${event.location}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
           )}
 
           {/* PRODUCTS */}

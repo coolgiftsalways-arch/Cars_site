@@ -11,6 +11,7 @@ import helmet from "helmet";
 import { env } from "./config/env.js";
 import { isDbReady } from "./config/db.js";
 import { razorpayWebhook } from "./controllers/paymentController.js";
+import { shipwayWebhook } from "./controllers/shippingController.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorMiddleware.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
 import { UPLOAD_DIR } from "./middleware/uploadMiddleware.js";
@@ -68,6 +69,9 @@ export function createApp() {
   app.post("/api/payments/razorpay/webhook", express.raw({ type: "*/*", limit: "1mb" }), razorpayWebhook);
 
   app.use(express.json({ limit: "200kb" }));
+
+  // Shipway tracking updates (JSON or form). Secret token in the URL — see DEPLOY.md.
+  app.post("/api/delivery/updates", express.urlencoded({ extended: true, limit: "1mb" }), shipwayWebhook);
   app.use(express.urlencoded({ extended: false, limit: "200kb" }));
 
   app.get("/api/health", (req, res) => res.json({ ok: true, db: isDbReady() }));

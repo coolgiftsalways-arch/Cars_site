@@ -29,6 +29,9 @@ import {
   setRefunded,
   syncPayment,
 } from "../services/orderService.js";
+import * as shipway from "../services/shipway.js";
+import { parcelFor } from "../services/parcel.js";
+import { catchUpFromScans, refreshTracking, syncFromShipway } from "../services/shippingService.js";
 
 const TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 const CHECKOUT_KEY_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
@@ -495,9 +498,16 @@ function publicOrder(order, { includeEmail = false } = {}) {
       courier: order.shipping?.courier || "",
       awb: order.shipping?.awb || "",
       trackingUrl: order.shipping?.trackingUrl || "",
+      status: order.shipping?.testMode ? "" : order.shipping?.providerStatus || "",
       shippedAt: order.shipping?.shippedAt || null,
       deliveredAt: order.shipping?.deliveredAt || null,
     },
+    // Courier scans from Shipway, newest first.
+    courierEvents: (order.shipping?.events || []).map((event) => ({
+      message: event.status,
+      location: event.location || "",
+      date: event.date,
+    })),
     timeline: [...order.timeline]
       .filter((entry) => entry.status !== "awaiting_payment")
       .reverse()
@@ -525,8 +535,31 @@ export async function trackOrder(req, res) {
     }).sort({ placedAt: -1 });
   }
   if (!order) throw notFound("We couldn't find an order with that number. Check it and try again.");
+  order = await freshFromShipway(order);
   res.set("Cache-Control", "no-store");
   res.json(publicOrder(order));
+}
+
+const TRACK_REFRESH_MS = 30 * 60 * 1000;
+const isStale = (ship) => !ship.syncedAt || Date.now() - new Date(ship.syncedAt).getTime() > TRACK_REFRESH_MS;
+
+// When a customer looks, ask Shipway for news (at most every 30 minutes per order).
+// Errors only go to the log: the page still shows what we already know.
+async function freshFromShipway(order) {
+  const ship = order.shipping || {};
+  if (ship.provider !== "shipway" || ship.testMode || !shipway.isConfigured()) return order;
+  try {
+    // Courier booked in the Shipway dashboard but the AWB not picked up yet.
+    if (["pending", "processing"].includes(order.status) && ship.pushedAt && !ship.awb && isStale(ship)) {
+      order = (await syncFromShipway(order)).order;
+    }
+    const onTheWay = ["processing", "shipped", "out_for_delivery"].includes(order.status);
+    if (onTheWay && order.shipping.awb && isStale(order.shipping)) order = await refreshTracking(order);
+    else if (onTheWay && order.shipping.events?.length) order = await catchUpFromScans(order);
+  } catch (error) {
+    console.warn(`Shipway update failed for ${order.orderNumber}: ${error.message}`);
+  }
+  return order;
 }
 
 // GET /api/orders/mine — signed-in customer's orders
@@ -557,6 +590,7 @@ export async function adminListOrders(req, res) {
     filter.$or = [
       { orderNumber: pattern }, { "customer.email": pattern }, { "customer.phone": pattern },
       { "customer.firstName": pattern }, { "customer.lastName": pattern },
+      { "shippingAddress.city": pattern }, { "shippingAddress.pincode": pattern }, { "shipping.awb": pattern },
     ];
   }
   const [orders, total, unseen] = await Promise.all([
@@ -581,31 +615,72 @@ export async function adminGetOrder(req, res) {
     order.seenByAdmin = true;
     await Order.updateOne({ _id: order._id }, { $set: { seenByAdmin: true } });
   }
-  res.json(order);
+  res.json(await adminView(order));
 }
 
-// PATCH /api/orders/admin/:id  { status?, reason?, notify?, courier?, awb?, trackingUrl?, refunded? }
+// The order plus the parcel (weight + box) that would be sent to Shipway.
+async function adminView(order) {
+  return { ...order.toObject(), parcel: await parcelFor(order) };
+}
+
+const shipwayBooked = (order) =>
+  order.shipping?.provider === "shipway" && order.shipping.awb && !order.shipping.testMode && order.status !== "cancelled";
+
+// Fix the delivery address / phone before shipping (typos are common with COD orders).
+function applyContact(order, rawAddress, rawPhone) {
+  if (rawAddress === undefined && rawPhone === undefined) return false;
+  if (shipwayBooked(order)) {
+    throw conflict("This order is already booked with a courier in Shipway. Change the address in the Shipway panel instead.");
+  }
+  if (rawAddress && typeof rawAddress === "object") {
+    const next = cleanAddress(rawAddress);
+    for (const key of ["line1", "city", "state", "pincode"]) {
+      if (!next[key]) throw badRequest("Please fill in the address, city, state and PIN code.");
+    }
+    if (!pincode(next.pincode)) throw badRequest("Please enter a valid 6-digit PIN code.");
+    order.shippingAddress = next;
+  }
+  if (rawPhone !== undefined) {
+    const cleaned = phone(rawPhone);
+    if (!cleaned) throw badRequest("Please enter a valid 10-digit mobile number.");
+    order.customer.phone = cleaned;
+  }
+  order.timeline.push({ status: order.status, message: "Delivery details updated by the store.", at: new Date() });
+  return true;
+}
+
+// PATCH /api/orders/admin/:id
+//   { status?, reason?, notify?, courier?, awb?, trackingUrl?, refunded?, address?, phone? }
 export async function adminUpdateOrder(req, res) {
   let order = await adminFind(req.params.id);
   const body = req.body || {};
 
-  if (body.courier !== undefined) order.shipping.courier = line(body.courier, 80);
-  if (body.awb !== undefined) order.shipping.awb = line(body.awb, 80);
-  if (body.trackingUrl !== undefined) order.shipping.trackingUrl = line(body.trackingUrl, 500);
-  if (body.courier !== undefined || body.awb !== undefined || body.trackingUrl !== undefined) await order.save();
+  const contactChanged = applyContact(order, body.address, body.phone);
+  const ship = order.shipping;
+  const manual = ["courier", "awb", "trackingUrl"].some((key) => body[key] !== undefined);
+  if (manual) {
+    const awb = body.awb !== undefined ? line(body.awb, 80) : ship.awb;
+    if (ship.provider === "shipway" && ship.awb && !ship.testMode && awb !== ship.awb) {
+      throw conflict(`This tracking number was made by Shipway (${ship.awb}). Cancel the order to cancel the shipment instead of changing it here.`);
+    }
+    if (body.courier !== undefined) ship.courier = line(body.courier, 80);
+    if (body.trackingUrl !== undefined) ship.trackingUrl = line(body.trackingUrl, 500);
+    ship.awb = awb;
+  }
+  if (contactChanged || manual) await order.save();
 
   if (body.status) {
     ({ order } = await changeOrderStatus(order, body.status, { reason: line(body.reason, 300), notify: body.notify !== false }));
   }
   if (body.refunded !== undefined) order = await setRefunded(order, Boolean(body.refunded));
 
-  res.json(order);
+  res.json(await adminView(order));
 }
 
 // POST /api/orders/admin/:id/sync-payment — ask Razorpay right now
 export async function adminSyncPayment(req, res) {
   const order = await syncPayment(await adminFind(req.params.id));
-  res.json(order);
+  res.json(await adminView(order));
 }
 
 // POST /api/orders/admin/:id/resend-email  { type: "confirmation" | "shipped" | ... }
