@@ -4,7 +4,7 @@ import { Banknote, Smartphone } from "lucide-react";
 import { api } from "../../api/client";
 import { useCart } from "../../context/CartContext";
 import { randomKey, rupees } from "../../utils/format";
-import { Summary } from "./Cart";
+import { CouponBox, Summary } from "./Cart";
 import useQuote from "./useQuote";
 import "../../Style/Shop.css";
 
@@ -72,6 +72,7 @@ export default function Checkout() {
           items,
           paymentMethod: method,
           expectedTotal: quote.options[method].total,
+          couponCode: quote.coupon?.valid ? quote.coupon.code : undefined,
           checkoutKey,
           customer: { firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone },
           shippingAddress: { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode },
@@ -166,10 +167,12 @@ export default function Checkout() {
                     <input type="radio" name="method" value="upi" checked={method === "upi"} onChange={() => setMethod("upi")} />
                     <Smartphone size={22} />
                     <span>
-                      <strong>Pay online — {rupees(upi.total)}</strong>
+                      <strong>
+                        Pay by UPI — {rupees(upi.total)}
+                        {upi.discount > 0 && <em className="sf-method-tag">{upi.discountPercent}% OFF · save {rupees(upi.discount)}</em>}
+                      </strong>
                       <small>
-                        UPI, cards, netbanking via Razorpay
-                        {upi.discountPercent > 0 && ` · ${upi.discountPercent}% off`} · delivery in {upi.delivery.minDays}–{upi.delivery.maxDays} days
+                        UPI, cards, netbanking via Razorpay · delivery in {upi.delivery.minDays}–{upi.delivery.maxDays} days
                       </small>
                     </span>
                   </label>
@@ -212,9 +215,19 @@ export default function Checkout() {
               ))}
             </ul>
           )}
+          {quote && <CouponBox quote={quote} />}
+          {quote?.coupon?.valid && method && !quote.options[method].couponApplies && (
+            <p className="sf-alert">
+              Coupon {quote.coupon.code} only works with {quote.coupon.paymentMethod === "upi" ? "UPI / online payment" : "Cash on Delivery"}.
+              Switch the payment method above or remove the coupon.
+            </p>
+          )}
           {quote && <Summary quote={quote} method={method} />}
           {(error || quoteError) && <p className="sf-alert">{error || quoteError}</p>}
-          <button className="sf-btn sf-btn-block" disabled={busy || loading || !quote || !method}>
+          <button
+            className="sf-btn sf-btn-block"
+            disabled={busy || loading || !quote || !method || Boolean(quote?.coupon?.valid && !quote.options[method]?.couponApplies)}
+          >
             {busy
               ? "Please wait…"
               : method === "upi"

@@ -7,6 +7,7 @@ import { api, assetUrl } from "../../api/client";
 import { useCart } from "../../context/CartContext";
 import { formatDate, rupees } from "../../utils/format";
 import "../../Style/Shop.css";
+import UpiPrice from "../../components/UpiPrice";
 
 function Reviews({ product }) {
   const [data, setData] = useState(null);
@@ -212,6 +213,7 @@ export default function ProductDetails() {
             {rupees(product.price)}
             {product.compareAtPrice > 0 && <s>{rupees(product.compareAtPrice)}</s>}
           </div>
+          <UpiPrice price={product.price} className="sf-upi-price-lg" />
           {product.shortDescription && <p className="sf-lead">{product.shortDescription}</p>}
 
           {product.colors.length > 0 && (

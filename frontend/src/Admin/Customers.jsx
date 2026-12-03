@@ -27,7 +27,7 @@ export default function Customers() {
 
   return (
     <>
-      <PageHead title="Customers">
+      <PageHead title="Accounts" subtitle="People who can sign in. Only admins can open this panel.">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -40,7 +40,7 @@ export default function Customers() {
       <p className="ad-muted ad-note">Customers with an account. Guests who checked out without one appear only in Orders.</p>
       {(error || loadError) && <p className="ad-alert">{error || loadError}</p>}
       <div className="ad-card ad-table-wrap">
-        <table className="ad-table">
+        <table className="ad-table ad-table-cards">
           <thead>
             <tr>
               <th>Name</th>
@@ -54,14 +54,14 @@ export default function Customers() {
           <tbody>
             {(data?.items || []).map((user) => (
               <tr key={user.id}>
-                <td>{user.name}</td>
-                <td>
+                <td data-label="Name">{user.name}</td>
+                <td data-label="Email">
                   <a href={`mailto:${user.email}`}>{user.email}</a>
                 </td>
-                <td>{user.phone || "—"}</td>
-                <td>{formatDate(user.createdAt)}</td>
-                <td>{user.role}</td>
-                <td className="ad-actions">
+                <td data-label="Phone">{user.phone || "—"}</td>
+                <td data-label="Joined">{formatDate(user.createdAt)}</td>
+                <td data-label="Role">{user.role}</td>
+                <td data-label="" className="ad-actions">
                   {user.id !== me.id && (
                     <button type="button" className="ad-link" onClick={() => setRole(user, user.role === "admin" ? "customer" : "admin")}>
                       {user.role === "admin" ? "Remove admin" : "Make admin"}

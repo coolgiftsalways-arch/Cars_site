@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 const CART_KEY = "ag_cart";
+const COUPON_KEY = "ag_coupon";
 const CartContext = createContext(null);
 
 const load = () => {
@@ -16,6 +17,24 @@ const load = () => {
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState(load);
+  // Coupon code typed at checkout (the backend decides whether it applies).
+  const [couponCode, setCouponState] = useState(() => {
+    try {
+      return localStorage.getItem(COUPON_KEY) || "";
+    } catch {
+      return "";
+    }
+  });
+  const setCouponCode = useCallback((code) => {
+    const clean = String(code || "").trim().toUpperCase().replace(/\s+/g, "").slice(0, 20);
+    setCouponState(clean);
+    try {
+      if (clean) localStorage.setItem(COUPON_KEY, clean);
+      else localStorage.removeItem(COUPON_KEY);
+    } catch {
+      /* private mode */
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -41,7 +60,10 @@ export function CartProvider({ children }) {
   }, []);
 
   const remove = useCallback((key) => setItems((current) => current.filter((item) => item.key !== key)), []);
-  const clear = useCallback(() => setItems([]), []);
+  const clear = useCallback(() => {
+    setItems([]);
+    setCouponCode("");
+  }, [setCouponCode]);
 
   // Make the cart match what the server says (sold out items removed, quantities trimmed).
   const syncFromQuote = useCallback((quoteItems) => {
@@ -59,8 +81,8 @@ export function CartProvider({ children }) {
 
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const value = useMemo(
-    () => ({ items, count, add, setQuantity, remove, clear, syncFromQuote }),
-    [items, count, add, setQuantity, remove, clear, syncFromQuote],
+    () => ({ items, count, add, setQuantity, remove, clear, syncFromQuote, couponCode, setCouponCode }),
+    [items, count, add, setQuantity, remove, clear, syncFromQuote, couponCode, setCouponCode],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

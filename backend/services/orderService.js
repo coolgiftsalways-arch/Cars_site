@@ -11,6 +11,7 @@ import { generateOrderNumber } from "../utils/orderNumber.js";
 import * as razorpay from "./paymentService.js";
 import { customerOrderEmail, newOrderAlert, sendMail } from "./emailService.js";
 import { runInBackground } from "./background.js";
+import { countCouponUse } from "./couponService.js";
 
 // ---------- stock ----------
 
@@ -98,6 +99,7 @@ export async function placeCodOrder(order) {
   order.payment.status = "pending";
   order.timeline.push({ status: "pending", message: "Order placed — Cash on Delivery.", at: now });
   await saveNewOrder(order);
+  await countCouponUse(order.coupon?.code, 1);
   announceNewOrder(order);
   return order;
 }
@@ -153,6 +155,7 @@ export async function markPaid(orderId, paymentId = "") {
   );
 
   if (!order) return null; // already recorded
+  await countCouponUse(order.coupon?.code, 1);
 
   // Rare: the money arrived after the payment window closed and the stock was
   // already put back. Take it again if we still can.
@@ -246,6 +249,7 @@ export async function changeOrderStatus(order, nextStatus, { reason = "", notify
     }
     order.cancelledAt = now;
     order.cancelReason = reason;
+    await countCouponUse(order.coupon?.code, -1);
     if (isCod && order.payment.status === "pending") order.payment.status = "failed";
   } else {
     if (previous === "cancelled") {
@@ -255,6 +259,7 @@ export async function changeOrderStatus(order, nextStatus, { reason = "", notify
       const missing = await reserveStock(order.items);
       if (missing) throw conflict(`Can't re-open this order — "${missing.name}" doesn't have enough stock.`);
       order.stockReserved = true;
+      await countCouponUse(order.coupon?.code, 1);
       order.cancelledAt = undefined;
       order.cancelReason = "";
       if (isCod && order.payment.status === "failed") order.payment.status = "pending";

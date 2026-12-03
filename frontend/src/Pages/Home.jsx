@@ -16,6 +16,7 @@ import {
 import "../Style/Home.css";
 import { useCart } from "../context/CartContext";
 import { useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
+import UpiPrice from "../components/UpiPrice";
 
 const categories = [
   {
@@ -256,6 +257,8 @@ function Home() {
                   <strong>{formatPrice(product.price)}</strong>
                   {product.oldPrice > 0 && <del>{formatPrice(product.oldPrice)}</del>}
                 </div>
+
+                <UpiPrice price={product.price} />
 
                 <div className="ag-product-actions">
                   <button

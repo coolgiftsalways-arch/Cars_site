@@ -15,6 +15,7 @@ import { errorHandler, notFoundHandler } from "./middleware/errorMiddleware.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
 import { UPLOAD_DIR } from "./middleware/uploadMiddleware.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
+import couponRoutes from "./routes/couponRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
@@ -69,6 +70,7 @@ export function createApp() {
   app.use("/api/products", productRoutes);
   app.use("/api/reviews", reviewRoutes);
   app.use("/api/orders", orderRoutes);
+  app.use("/api/coupons", couponRoutes);
   app.use("/api/payments", paymentRoutes);
   app.use("/api", notFoundHandler);
 

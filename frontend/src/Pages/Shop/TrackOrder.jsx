@@ -27,9 +27,15 @@ export function OrderDetails({ order }) {
               <dt>Subtotal</dt>
               <dd>{rupees(order.subtotal)}</dd>
             </div>
+            {order.coupon?.discount > 0 && (
+              <div className="sf-summary-good">
+                <dt>Coupon {order.coupon.code}</dt>
+                <dd>− {rupees(order.coupon.discount)}</dd>
+              </div>
+            )}
             {order.discount > 0 && (
               <div className="sf-summary-good">
-                <dt>Discount</dt>
+                <dt>{order.payment?.method === "upi" ? `UPI discount (${order.payment.discountPercent}%)` : "Discount"}</dt>
                 <dd>− {rupees(order.discount)}</dd>
               </div>
             )}

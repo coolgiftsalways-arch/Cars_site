@@ -1,6 +1,19 @@
-import { useState } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import { FolderTree, LayoutDashboard, LogOut, Menu, Package, ShoppingCart, Star, Store, Users, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import {
+  FolderTree,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  ShoppingCart,
+  Star,
+  Store,
+  TicketPercent,
+  Users,
+  X,
+} from "lucide-react";
+import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import AdminLogin from "./AdminLogin";
 import Dashboard from "./Dashboard";
@@ -9,37 +22,73 @@ import OrderDetail from "./OrderDetail";
 import Products from "./Products";
 import ProductForm from "./ProductForm";
 import Categories from "./Categories";
+import Coupons from "./Coupons";
 import Customers from "./Customers";
 import Reviews from "./Reviews";
 import "../Style/Admin.css";
 
 const NAV = [
-  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/admin/orders", label: "Orders", icon: ShoppingCart },
-  { to: "/admin/products", label: "Products", icon: Package },
+  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true, tab: true },
+  { to: "/admin/orders", label: "Orders", icon: ShoppingCart, tab: true, badge: "orders" },
+  { to: "/admin/products", label: "Products", icon: Package, tab: true },
+  { to: "/admin/coupons", label: "Coupons", icon: TicketPercent, tab: true },
   { to: "/admin/categories", label: "Categories", icon: FolderTree },
   { to: "/admin/customers", label: "Customers", icon: Users },
   { to: "/admin/reviews", label: "Reviews", icon: Star },
 ];
 
-export default function AdminApp() {
-  const { user, loading, signOut } = useAuth();
-  const [open, setOpen] = useState(false);
+// New (unseen) orders, checked every minute so the badge stays current.
+function useNewOrders(pathname) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const check = () =>
+      api("/orders/admin", { query: { limit: 1 } })
+        .then((data) => alive && setCount(data.unseen || 0))
+        .catch(() => {});
+    check();
+    const timer = setInterval(check, 60000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [pathname]);
+  return count;
+}
 
-  if (loading) return <div className="ad-shell ad-center">Loading…</div>;
+export default function AdminApp() {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="ad-shell ad-center ad-muted">Loading…</div>;
   if (!user || user.role !== "admin") return <AdminLogin />;
+  return <AdminLayout />;
+}
+
+function AdminLayout() {
+  const { user, signOut } = useAuth();
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const newOrders = useNewOrders(pathname);
+  const current = [...NAV].reverse().find((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to)));
+
+  const badge = (item) => (item.badge === "orders" && newOrders > 0 ? <em className="ad-badge">{newOrders > 99 ? "99+" : newOrders}</em> : null);
 
   return (
     <div className="ad-shell">
       <aside className={`ad-sidebar ${open ? "is-open" : ""}`}>
-        <div className="ad-brand">
-          AUTO<span>GADGETE</span>
-          <small>ADMIN</small>
+        <div className="ad-sidebar-top">
+          <div className="ad-brand">
+            AUTO<span>GADGETE</span>
+            <small>ADMIN</small>
+          </div>
+          <button type="button" className="ad-icon-btn ad-only-mobile" onClick={() => setOpen(false)} aria-label="Close menu">
+            <X size={18} />
+          </button>
         </div>
         <nav>
-          {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}>
-              <Icon size={18} /> {label}
+          <span className="ad-nav-label">Store</span>
+          {NAV.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setOpen(false)}>
+              <item.icon size={18} /> <span>{item.label}</span> {badge(item)}
             </NavLink>
           ))}
         </nav>
@@ -50,17 +99,26 @@ export default function AdminApp() {
           <button type="button" onClick={signOut}>
             <LogOut size={18} /> Log out
           </button>
-          <span className="ad-muted">{user.email}</span>
+          <div className="ad-user">
+            <span className="ad-avatar">{(user.name || user.email || "A").slice(0, 1).toUpperCase()}</span>
+            <span>
+              <strong>{user.name || "Admin"}</strong>
+              <small>{user.email}</small>
+            </span>
+          </div>
         </div>
       </aside>
       {open && <button type="button" className="ad-scrim" aria-label="Close menu" onClick={() => setOpen(false)} />}
 
       <div className="ad-main">
         <header className="ad-topbar">
-          <button type="button" className="ad-menu" onClick={() => setOpen(!open)} aria-label="Menu">
-            {open ? <X size={20} /> : <Menu size={20} />}
+          <button type="button" className="ad-menu" onClick={() => setOpen(true)} aria-label="Open menu">
+            <Menu size={20} />
           </button>
-          <strong>AutoGadgete admin</strong>
+          <strong>{current?.label || "Admin"}</strong>
+          <a href="/" target="_blank" rel="noreferrer" className="ad-icon-btn" aria-label="View store">
+            <Store size={18} />
+          </a>
         </header>
         <div className="ad-content">
           <Routes>
@@ -70,6 +128,7 @@ export default function AdminApp() {
             <Route path="products" element={<Products />} />
             <Route path="products/new" element={<ProductForm />} />
             <Route path="products/:id" element={<ProductForm />} />
+            <Route path="coupons" element={<Coupons />} />
             <Route path="categories" element={<Categories />} />
             <Route path="customers" element={<Customers />} />
             <Route path="reviews" element={<Reviews />} />
@@ -77,6 +136,21 @@ export default function AdminApp() {
           </Routes>
         </div>
       </div>
+
+      {/* Phone: quick tabs at the bottom; the rest is in the menu. */}
+      <nav className="ad-tabbar" aria-label="Quick navigation">
+        {NAV.filter((item) => item.tab).map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.end}>
+            <item.icon size={20} />
+            <span>{item.label}</span>
+            {badge(item)}
+          </NavLink>
+        ))}
+        <button type="button" onClick={() => setOpen(true)}>
+          <Menu size={20} />
+          <span>More</span>
+        </button>
+      </nav>
     </div>
   );
 }

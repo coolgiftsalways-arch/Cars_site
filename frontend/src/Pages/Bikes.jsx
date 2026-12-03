@@ -10,6 +10,7 @@ import {
 
 import "../Style/Bikes.css";
 import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
+import UpiPrice from "../components/UpiPrice";
 
 function Bikes() {
   const [activeCategory, setActiveCategory] = useState("All");
@@ -243,6 +244,8 @@ function Bikes() {
                     <del>₹{product.oldPrice.toLocaleString("en-IN")}</del>
                   )}
                 </div>
+
+                <UpiPrice price={product.price} />
 
                 <div className="ag-bike-product-actions">
                   <button

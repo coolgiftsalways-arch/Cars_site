@@ -1340,3 +1340,88 @@
     transition: none;
   }
 }
+
+/* ---------- coupons + UPI offer ---------- */
+.sf-coupon-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.sf-coupon-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--sf-line, #262b22);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sf-coupon-form .sf-btn {
+  padding-inline: 18px;
+}
+
+.sf-coupon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border: 1px dashed #b7f34a;
+  border-radius: 10px;
+  background: rgba(183, 243, 74, 0.07);
+}
+
+.sf-coupon strong {
+  display: block;
+  color: #b7f34a;
+  letter-spacing: 0.08em;
+}
+
+.sf-coupon small {
+  color: #a5ad9c;
+}
+
+.sf-coupon.is-bad {
+  border-color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.07);
+}
+
+.sf-coupon.is-bad strong,
+.sf-coupon.is-bad small {
+  color: #ff8d8d;
+}
+
+.sf-upi-offer {
+  margin: 4px 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(183, 243, 74, 0.1);
+  color: #d8f7a6;
+  font-size: 14px;
+}
+
+.sf-upi-offer strong {
+  color: #b7f34a;
+}
+
+.sf-method-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #b7f34a;
+  color: #0b0d09;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+

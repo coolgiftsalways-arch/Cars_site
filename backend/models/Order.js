@@ -69,7 +69,12 @@ const orderSchema = new mongoose.Schema(
 
     // Whole rupees.
     subtotal: { type: Number, required: true, min: 0 },
-    discount: { type: Number, default: 0, min: 0 },
+    // Coupon code used at checkout (a copy, so deleting the coupon keeps history).
+    coupon: {
+      code: { type: String, default: "" },
+      discount: { type: Number, default: 0, min: 0 },
+    },
+    discount: { type: Number, default: 0, min: 0 }, // UPI / COD discount (on top of the coupon)
     shippingFee: { type: Number, default: 0, min: 0 },
     total: { type: Number, required: true, min: 1 },
     currency: { type: String, default: "INR" },

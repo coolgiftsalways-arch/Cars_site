@@ -22,10 +22,13 @@ export function Pager({ data, page, onPage }) {
   );
 }
 
-export function PageHead({ title, children }) {
+export function PageHead({ title, subtitle, children }) {
   return (
     <div className="ad-head">
-      <h1>{title}</h1>
+      <div className="ad-head-title">
+        <h1>{title}</h1>
+        {subtitle && <p className="ad-muted">{subtitle}</p>}
+      </div>
       <div className="ad-head-actions">{children}</div>
     </div>
   );

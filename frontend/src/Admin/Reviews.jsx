@@ -25,7 +25,7 @@ export default function Reviews() {
 
   return (
     <>
-      <PageHead title="Reviews">
+      <PageHead title="Reviews" subtitle="Reviews from verified buyers.">
         <select className="ad-input" value={rating} onChange={(e) => setParams(e.target.value ? { rating: e.target.value } : {})}>
           <option value="">All ratings</option>
           {[5, 4, 3, 2, 1].map((n) => (

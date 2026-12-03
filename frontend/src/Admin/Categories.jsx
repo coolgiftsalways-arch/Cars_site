@@ -50,7 +50,7 @@ export default function Categories() {
 
   return (
     <>
-      <PageHead title="Categories">
+      <PageHead title="Categories" subtitle="Groups shoppers can browse by.">
         <button type="button" className="ad-btn" onClick={() => open(null)}>
           Add category
         </button>
@@ -107,7 +107,7 @@ export default function Categories() {
       )}
 
       <div className="ad-card ad-table-wrap">
-        <table className="ad-table">
+        <table className="ad-table ad-table-cards">
           <thead>
             <tr>
               <th />
@@ -121,15 +121,15 @@ export default function Categories() {
           <tbody>
             {(data?.items || []).map((category) => (
               <tr key={category._id}>
-                <td>{category.image ? <img src={assetUrl(category.image)} alt="" className="ad-thumb" /> : <span className="ad-thumb ad-thumb-empty" />}</td>
-                <td>
+                <td data-label="">{category.image ? <img src={assetUrl(category.image)} alt="" className="ad-thumb" /> : <span className="ad-thumb ad-thumb-empty" />}</td>
+                <td data-label="Name">
                   {category.name}
                   <small>/{category.slug}</small>
                 </td>
-                <td>{category.vehicleType}</td>
-                <td>{category.productCount}</td>
-                <td>{category.active ? "Yes" : "Hidden"}</td>
-                <td className="ad-actions">
+                <td data-label="Vehicle">{category.vehicleType}</td>
+                <td data-label="Products">{category.productCount}</td>
+                <td data-label="Visible">{category.active ? "Yes" : "Hidden"}</td>
+                <td data-label="" className="ad-actions">
                   <button type="button" className="ad-link" onClick={() => open(category)}>
                     Edit
                   </button>

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Bike, Car, Package, Star } from "lucide-react";
 import { assetUrl } from "../api/client";
 import { rupees } from "../utils/format";
+import UpiPrice from "./UpiPrice";
 
 const ICONS = { bike: Bike, car: Car, cycle: Bike, universal: Package };
 
@@ -42,6 +43,7 @@ export default function ProductCard({ product }) {
             </span>
           )}
         </div>
+        <UpiPrice price={product.price} />
       </div>
     </Link>
   );

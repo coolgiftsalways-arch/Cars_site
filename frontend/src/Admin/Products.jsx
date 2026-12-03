@@ -34,7 +34,7 @@ export default function Products() {
 
   return (
     <>
-      <PageHead title="Products">
+      <PageHead title="Products" subtitle="Everything listed in your store.">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -55,7 +55,7 @@ export default function Products() {
 
       {(error || loadError) && <p className="ad-alert">{error || loadError}</p>}
       <div className="ad-card ad-table-wrap">
-        <table className="ad-table">
+        <table className="ad-table ad-table-cards">
           <thead>
             <tr>
               <th />
@@ -70,8 +70,8 @@ export default function Products() {
           <tbody>
             {(data?.items || []).map((product) => (
               <tr key={product.id}>
-                <td>{product.images[0] ? <img src={assetUrl(product.images[0])} alt="" className="ad-thumb" /> : <span className="ad-thumb ad-thumb-empty" />}</td>
-                <td>
+                <td data-label="">{product.images[0] ? <img src={assetUrl(product.images[0])} alt="" className="ad-thumb" /> : <span className="ad-thumb ad-thumb-empty" />}</td>
+                <td data-label="Product">
                   <Link to={`/admin/products/${product.id}`}>{product.name}</Link>
                   <small>
                     {product.vehicleType}
@@ -79,16 +79,16 @@ export default function Products() {
                     {product.sku && ` · ${product.sku}`}
                   </small>
                 </td>
-                <td>{product.category?.name || "—"}</td>
-                <td>
+                <td data-label="Category">{product.category?.name || "—"}</td>
+                <td data-label="Price">
                   {rupees(product.price)}
                   {product.compareAtPrice > 0 && <small>MRP {rupees(product.compareAtPrice)}</small>}
                 </td>
-                <td className={product.stock === 0 ? "ad-bad" : product.stock <= 5 ? "ad-warn" : ""}>{product.stock}</td>
-                <td>
+                <td data-label="Stock" className={product.stock === 0 ? "ad-bad" : product.stock <= 5 ? "ad-warn" : ""}>{product.stock}</td>
+                <td data-label="Status">
                   <span className={`ad-pill ${product.status === "active" ? "ad-pill-delivered" : "ad-pill-expired"}`}>{product.status}</span>
                 </td>
-                <td className="ad-actions">
+                <td data-label="" className="ad-actions">
                   <Link to={`/admin/products/${product.id}`}>Edit</Link>
                   <button type="button" className="ad-link-danger" onClick={() => remove(product)}>
                     Delete

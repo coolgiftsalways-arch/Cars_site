@@ -1,0 +1,18 @@
+/* "₹X with UPI" badge — used on the shop and the designed pages. */
+.sf-upi-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(183, 243, 74, 0.12);
+  color: #b7f34a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sf-upi-price-lg {
+  margin: 2px 0 14px;
+  font-size: 14px;
+}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { ProductImage } from "../../components/ProductCard";
@@ -5,6 +6,57 @@ import { useCart } from "../../context/CartContext";
 import { rupees } from "../../utils/format";
 import useQuote from "./useQuote";
 import "../../Style/Shop.css";
+
+// Coupon field for the cart / checkout summary.
+export function CouponBox({ quote }) {
+  const { couponCode, setCouponCode } = useCart();
+  const [draft, setDraft] = useState("");
+  const coupon = quote?.coupon;
+
+  if (couponCode) {
+    return (
+      <div className={`sf-coupon ${coupon && !coupon.valid ? "is-bad" : "is-on"}`}>
+        <div>
+          <strong>{couponCode}</strong>
+          <small>
+            {!coupon
+              ? "Checking…"
+              : !coupon.valid
+                ? coupon.error
+                : coupon.paymentMethod === "upi"
+                  ? "Applied · works when you pay by UPI"
+                  : coupon.paymentMethod === "cod"
+                    ? "Applied · works with Cash on Delivery"
+                    : coupon.description || "Applied"}
+          </small>
+        </div>
+        <button type="button" className="sf-link-inline" onClick={() => setCouponCode("")}>
+          Remove
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="sf-coupon-form">
+      <input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value.toUpperCase())}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            setCouponCode(draft);
+          }
+        }}
+        placeholder="Coupon code"
+        aria-label="Coupon code"
+        maxLength={20}
+      />
+      <button type="button" className="sf-btn sf-btn-ghost" disabled={!draft.trim()} onClick={() => setCouponCode(draft)}>
+        Apply
+      </button>
+    </div>
+  );
+}
 
 export function Summary({ quote, method }) {
   const option = method ? quote.options[method] : null;
@@ -14,9 +66,15 @@ export function Summary({ quote, method }) {
         <dt>Subtotal ({quote.itemCount} item{quote.itemCount === 1 ? "" : "s"})</dt>
         <dd>{rupees(quote.subtotal)}</dd>
       </div>
+      {(option || quote.options.upi).couponDiscount > 0 && (
+        <div className="sf-summary-good">
+          <dt>Coupon {quote.coupon?.code}</dt>
+          <dd>− {rupees((option || quote.options.upi).couponDiscount)}</dd>
+        </div>
+      )}
       {option?.discount > 0 && (
         <div className="sf-summary-good">
-          <dt>{method === "upi" ? "Online payment" : "COD"} discount ({option.discountPercent}%)</dt>
+          <dt>{method === "upi" ? "UPI" : "COD"} discount ({option.discountPercent}%)</dt>
           <dd>− {rupees(option.discount)}</dd>
         </div>
       )}
@@ -26,7 +84,7 @@ export function Summary({ quote, method }) {
       </div>
       <div className="sf-summary-total">
         <dt>Total</dt>
-        <dd>{rupees(option ? option.total : quote.subtotal + quote.options.cod.shippingFee)}</dd>
+        <dd>{rupees(option ? option.total : quote.subtotal - quote.options.upi.couponDiscount + quote.options.cod.shippingFee)}</dd>
       </div>
       {option && method === "cod" && option.advance > 0 && (
         <>
@@ -116,8 +174,14 @@ export default function Cart() {
 
         {quote && (
           <aside className="sf-panel sf-sticky">
+            <CouponBox quote={quote} />
             <Summary quote={quote} />
-            {upiPercent > 0 && <p className="sf-ok">Pay online and save {upiPercent}% at checkout.</p>}
+            {upiPercent > 0 && (
+              <p className="sf-upi-offer">
+                Pay by UPI and get <strong>{upiPercent}% off</strong>: {rupees(quote.options.upi.total)} instead of{" "}
+                {rupees(quote.subtotal - quote.options.upi.couponDiscount + quote.options.upi.shippingFee)}
+              </p>
+            )}
             <button type="button" className="sf-btn sf-btn-block" disabled={loading || !quote.items.length} onClick={() => navigate("/checkout")}>
               Checkout
             </button>

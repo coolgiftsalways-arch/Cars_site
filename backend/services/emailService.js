@@ -59,7 +59,10 @@ function itemsTable(order) {
     .join("");
 
   const extra = [
-    order.discount > 0 ? ["Discount", `− ${rupees(order.discount)}`] : null,
+    order.coupon?.discount > 0 ? [`Coupon ${escape(order.coupon.code)}`, `− ${rupees(order.coupon.discount)}`] : null,
+    order.discount > 0
+      ? [order.payment.method === "upi" ? `UPI discount (${order.payment.discountPercent}%)` : "Discount", `− ${rupees(order.discount)}`]
+      : null,
     ["Shipping", order.shippingFee ? rupees(order.shippingFee) : "Free"],
     ["Total", rupees(order.total)],
     advancePaid(order) ? ["Paid online", rupees(advancePaid(order))] : null,

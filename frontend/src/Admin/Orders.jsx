@@ -22,7 +22,7 @@ export default function Orders() {
 
   return (
     <>
-      <PageHead title="Orders">
+      <PageHead title="Orders" subtitle="New orders are highlighted. Open one to update its status.">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -43,7 +43,7 @@ export default function Orders() {
 
       {error && <p className="ad-alert">{error}</p>}
       <div className="ad-card ad-table-wrap">
-        <table className="ad-table">
+        <table className="ad-table ad-table-cards">
           <thead>
             <tr>
               <th>Order</th>
@@ -57,23 +57,23 @@ export default function Orders() {
           <tbody>
             {(data?.items || []).map((order) => (
               <tr key={order._id} className={order.seenByAdmin ? "" : "ad-unseen"}>
-                <td>
+                <td data-label="Order">
                   <Link to={`/admin/orders/${order._id}`}>{order.orderNumber}</Link>
                   <small>{formatDate(order.placedAt || order.createdAt, true)}</small>
                 </td>
-                <td>
+                <td data-label="Customer">
                   {order.customer.firstName} {order.customer.lastName}
                   <small>
                     {order.customer.phone} · {order.shippingAddress.city}
                   </small>
                 </td>
-                <td>{order.items.reduce((sum, item) => sum + item.quantity, 0)}</td>
-                <td>{rupees(order.total)}</td>
-                <td>
+                <td data-label="Items">{order.items.reduce((sum, item) => sum + item.quantity, 0)}</td>
+                <td data-label="Total">{rupees(order.total)}</td>
+                <td data-label="Payment">
                   {order.payment.method === "upi" ? "Online" : "COD"}
                   <small>{order.payment.status}</small>
                 </td>
-                <td>
+                <td data-label="Status">
                   <StatusPill status={order.status} />
                   {order.attention && <small className="ad-bad">Needs attention</small>}
                 </td>

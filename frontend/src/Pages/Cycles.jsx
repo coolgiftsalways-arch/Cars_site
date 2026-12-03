@@ -12,6 +12,7 @@ import {
 import "../Style/Cycles.css";
 import { useCart } from "../context/CartContext";
 import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
+import UpiPrice from "../components/UpiPrice";
 
 export default function Cycles() {
   const [activeCategory, setActiveCategory] = useState("All");
@@ -268,6 +269,8 @@ export default function Cycles() {
                     </>
                   )}
                 </div>
+
+                <UpiPrice price={product.price} />
 
                 <button
                   type="button"

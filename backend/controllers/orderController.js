@@ -16,6 +16,7 @@ import { HttpError, badRequest, conflict, notFound, paginated } from "../utils/a
 import { normalizeOrderNumber } from "../utils/orderNumber.js";
 import { email, escapeRegex, integer, isObjectId, line, pageParams, phone, pincode } from "../utils/validate.js";
 import * as razorpay from "../services/paymentService.js";
+import { checkCoupon, couponDiscountFor, normalizeCode, publicCoupon } from "../services/couponService.js";
 import {
   changeOrderStatus,
   expireOrder,
@@ -130,10 +131,23 @@ const toOrderItem = ({ product, color, quantity }) => ({
   quantity,
 });
 
-// POST /api/orders/quote  { items: [{ productId | slug, quantity, color }] }
+// Price of one payment option with the coupon (if it is allowed for that method).
+function optionFor(method, subtotal, coupon) {
+  const allowed = coupon && (coupon.paymentMethod === "any" || coupon.paymentMethod === method);
+  return {
+    enabled: method === "upi" ? isUpiAvailable() : isCodAvailable(),
+    ...priceOrder(subtotal, method, allowed ? couponDiscountFor(coupon, subtotal) : 0),
+    couponApplies: Boolean(allowed),
+  };
+}
+
+// POST /api/orders/quote  { items: [{ productId | slug, quantity, color }], couponCode? }
 // Cart + checkout pages call this for live prices, stock and both payment options.
 export async function quote(req, res) {
   const { lines, problems, subtotal } = await resolveCart(req.body?.items, { strict: false });
+  const code = normalizeCode(req.body?.couponCode);
+  const checked = code ? await checkCoupon(code, { subtotal }) : {};
+  const coupon = checked.coupon || null;
 
   res.set("Cache-Control", "no-store");
   res.json({
@@ -153,9 +167,10 @@ export async function quote(req, res) {
     problems,
     itemCount: lines.reduce((sum, entry) => sum + entry.quantity, 0),
     subtotal,
+    coupon: code ? { code, valid: Boolean(coupon), error: checked.error || "", ...publicCoupon(coupon) } : null,
     options: {
-      upi: { enabled: isUpiAvailable(), ...priceOrder(subtotal, "upi") },
-      cod: { enabled: isCodAvailable(), ...priceOrder(subtotal, "cod") },
+      upi: optionFor("upi", subtotal, coupon),
+      cod: optionFor("cod", subtotal, coupon),
     },
   });
 }
@@ -196,6 +211,7 @@ function checkoutResponse(order) {
     paymentMethod: order.payment.method,
     paymentStatus: order.payment.status,
     subtotal: order.subtotal,
+    coupon: order.coupon?.code ? { code: order.coupon.code, discount: order.coupon.discount } : null,
     discount: order.discount,
     discountPercent: order.payment.discountPercent,
     shippingFee: order.shippingFee,
@@ -228,7 +244,11 @@ function describeOrder(order) {
   if (order.payment.method === "cod") {
     return `${env.store.name} order ${order.orderNumber} — COD advance (rest ₹${(order.total - order.payment.advance).toLocaleString("en-IN")} on delivery) — ${list}`;
   }
-  const note = order.discount > 0 ? ` (${order.payment.discountPercent}% online discount applied)` : "";
+  const notes = [
+    order.coupon?.code ? `coupon ${order.coupon.code}` : "",
+    order.discount > 0 ? `${order.payment.discountPercent}% online discount` : "",
+  ].filter(Boolean);
+  const note = notes.length ? ` (${notes.join(" + ")} applied)` : "";
   return `${env.store.name} order ${order.orderNumber} — ${list}${note}`;
 }
 
@@ -254,7 +274,19 @@ export async function checkout(req, res) {
 
   const { lines, subtotal } = await resolveCart(body.items, { strict: true });
   const items = lines.map(toOrderItem);
-  const price = priceOrder(subtotal, method);
+
+  // Coupon: every rule is checked again here (payment method, per-customer limit…).
+  const couponCode = normalizeCode(body.couponCode);
+  let coupon = null;
+  if (couponCode) {
+    const customerPhone = phone(body.customer?.phone) || "";
+    const checked = await checkCoupon(couponCode, { subtotal, method, phone: customerPhone });
+    if (!checked.coupon || checked.wrongMethod) {
+      throw badRequest(checked.error || "This coupon code isn't valid.", { code: "COUPON_INVALID" });
+    }
+    coupon = checked.coupon;
+  }
+  const price = priceOrder(subtotal, method, couponDiscountFor(coupon, subtotal));
 
   // The shopper agreed to the total on their screen. If a price changed since
   // the page loaded, show them the new total instead of charging it silently.
@@ -271,6 +303,7 @@ export async function checkout(req, res) {
     customer: cleanCustomer(body.customer),
     shippingAddress: cleanAddress(body.shippingAddress),
     subtotal: price.subtotal,
+    coupon: { code: coupon ? coupon.code : "", discount: price.couponDiscount },
     discount: price.discount,
     shippingFee: price.shippingFee,
     total: price.total,
@@ -449,6 +482,7 @@ function publicOrder(order, { includeEmail = false } = {}) {
       dueOnDelivery: order.payment.method === "cod" && order.payment.status !== "paid" ? amountDue(order) : 0,
     },
     subtotal: order.subtotal,
+    coupon: order.coupon?.code ? { code: order.coupon.code, discount: order.coupon.discount } : null,
     discount: order.discount,
     shippingFee: order.shippingFee,
     total: order.total,

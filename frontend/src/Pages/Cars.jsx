@@ -11,6 +11,7 @@ import {
 import "../Style/Cars.css";
 import { useCart } from "../context/CartContext";
 import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
+import UpiPrice from "../components/UpiPrice";
 
 export default function Cars() {
   const [activeCategory, setActiveCategory] = useState("All");
@@ -265,6 +266,8 @@ export default function Cars() {
                     </>
                   )}
                 </div>
+
+                <UpiPrice price={product.price} />
 
                 <button
                   type="button"

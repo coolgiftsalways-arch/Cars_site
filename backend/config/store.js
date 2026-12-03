@@ -63,19 +63,25 @@ export const amountDue = (order) => Math.max(0, (order?.total || 0) - advancePai
 
 // All amounts are whole rupees. The payment-method discount comes off the
 // subtotal; the total never drops below ₹1 (Razorpay's minimum charge).
-export function priceOrder(subtotal, method) {
+// Coupon first, then the payment-method discount (UPI_DISCOUNT_PERCENT /
+// COD_DISCOUNT_PERCENT) on what is left. The total never drops below ₹1.
+export function priceOrder(subtotal, method, couponDiscount = 0) {
   const discountPercent =
     method === "upi" ? env.store.upiDiscountPercent : method === "cod" ? env.store.codDiscountPercent : 0;
   const shippingFee = shippingFor(subtotal);
 
-  let discount = Math.round((subtotal * discountPercent) / 100);
-  discount = Math.max(0, Math.min(discount, subtotal + shippingFee - 1));
+  const coupon = Math.max(0, Math.min(Math.round(couponDiscount), subtotal + shippingFee - 1));
+  const afterCoupon = subtotal - coupon;
 
-  const total = subtotal - discount + shippingFee;
+  let discount = Math.round((afterCoupon * discountPercent) / 100);
+  discount = Math.max(0, Math.min(discount, afterCoupon + shippingFee - 1));
+
+  const total = afterCoupon - discount + shippingFee;
   const advance = method === "cod" ? codAdvanceFor(total) : 0;
 
   return {
     subtotal,
+    couponDiscount: coupon,
     discount,
     discountPercent,
     shippingFee,

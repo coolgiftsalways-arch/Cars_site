@@ -90,9 +90,15 @@ function OrderEditor({ initial }) {
             <dl className="ad-dl">
               <dt>Subtotal</dt>
               <dd>{rupees(order.subtotal)}</dd>
+              {order.coupon?.discount > 0 && (
+                <>
+                  <dt>Coupon {order.coupon.code}</dt>
+                  <dd>− {rupees(order.coupon.discount)}</dd>
+                </>
+              )}
               {order.discount > 0 && (
                 <>
-                  <dt>Discount ({order.payment.discountPercent}%)</dt>
+                  <dt>{order.payment.method === "upi" ? "UPI" : "COD"} discount ({order.payment.discountPercent}%)</dt>
                   <dd>− {rupees(order.discount)}</dd>
                 </>
               )}

@@ -4,13 +4,13 @@ import { api } from "../../api/client";
 import { useCart } from "../../context/CartContext";
 
 export default function useQuote() {
-  const { items, syncFromQuote } = useCart();
+  const { items, syncFromQuote, couponCode } = useCart();
   const [quote, setQuote] = useState(null);
   const [problems, setProblems] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const signature = JSON.stringify(items.map((item) => [item.productId, item.color, item.quantity]));
+  const signature = JSON.stringify([couponCode, items.map((item) => [item.productId, item.color, item.quantity])]);
 
   useEffect(() => {
     if (!items.length) {
@@ -21,7 +21,7 @@ export default function useQuote() {
     }
     const controller = new AbortController();
     setLoading(true);
-    api("/orders/quote", { method: "POST", body: { items }, signal: controller.signal })
+    api("/orders/quote", { method: "POST", body: { items, couponCode }, signal: controller.signal })
       .then((data) => {
         setQuote(data);
         setError("");
