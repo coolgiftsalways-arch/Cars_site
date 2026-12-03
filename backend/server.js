@@ -7,17 +7,30 @@ import User from "./models/User.js";
 import { startPaymentSweep } from "./services/paymentSweep.js";
 import { backgroundIdle } from "./services/background.js";
 
-// Makes sure the ADMIN_EMAIL account exists and is an admin.
+// Makes sure the ADMIN_EMAIL account exists, is an admin and uses
+// ADMIN_PASSWORD — backend/.env is the source of truth for the admin login.
 async function ensureAdmin() {
   if (!env.adminEmail || !env.adminPassword) return;
-  const user = await User.findOne({ email: env.adminEmail });
+  const user = await User.findOne({ email: env.adminEmail }).select("+password");
   if (!user) {
     await User.create({ name: "Admin", email: env.adminEmail, password: env.adminPassword, role: "admin" });
     console.log(`Admin account created: ${env.adminEmail}`);
-  } else if (user.role !== "admin") {
+    return;
+  }
+  const changes = [];
+  if (user.role !== "admin") {
     user.role = "admin";
+    changes.push("promoted to admin");
+  }
+  if (!(await user.matchPassword(env.adminPassword))) {
+    user.password = env.adminPassword; // hashed on save; signs out old sessions
+    changes.push("password updated from ADMIN_PASSWORD");
+  }
+  if (changes.length) {
     await user.save();
-    console.log(`${env.adminEmail} promoted to admin.`);
+    console.log(`Admin ${env.adminEmail}: ${changes.join(", ")}.`);
+  } else {
+    console.log(`Admin account ready: ${env.adminEmail}`);
   }
 }
 
