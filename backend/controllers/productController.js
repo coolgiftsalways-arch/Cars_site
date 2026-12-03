@@ -5,7 +5,11 @@ import { badRequest, notFound, paginated } from "../utils/apiResponse.js";
 import { integer, isObjectId, line, pageParams, slugify, stringList, text } from "../utils/validate.js";
 import { uploadedPaths } from "../middleware/uploadMiddleware.js";
 
+// The order set in the admin Products list (drag and drop / Sr no).
+export const SHOP_ORDER = { sortOrder: 1, createdAt: 1, _id: 1 };
+
 const SORTS = {
+  shop: SHOP_ORDER,
   newest: { createdAt: -1 },
   "price-asc": { price: 1 },
   "price-desc": { price: -1 },
@@ -37,6 +41,7 @@ export const publicProduct = (product) => ({
   tags: product.tags,
   featured: product.featured,
   status: product.status,
+  sortOrder: product.sortOrder || 0,
   rating: product.rating,
   numReviews: product.numReviews,
 });
@@ -66,7 +71,7 @@ export async function listProducts(req, res) {
   if (req.query.featured === "true") filter.featured = true;
   if (req.query.inStock === "true") filter.stock = { $gt: 0 };
 
-  const sort = SORTS[req.query.sort] || (search ? { score: { $meta: "textScore" } } : SORTS.newest);
+  const sort = SORTS[req.query.sort] || (search ? { score: { $meta: "textScore" } } : SHOP_ORDER);
 
   const [products, total] = await Promise.all([
     Product.find(filter).populate("category", "name slug").sort(sort).skip(skip).limit(limit),
@@ -145,18 +150,38 @@ async function productFields(body, req) {
   return fields;
 }
 
-// GET /api/products/admin/all?search=&status=
+// GET /api/products/admin/all?search=&status=  (in shop order)
 export async function adminListProducts(req, res) {
-  const { page, limit, skip } = pageParams(req.query, { defaultLimit: 25, maxLimit: 100 });
+  const { page, limit, skip } = pageParams(req.query, { defaultLimit: 25, maxLimit: 1000 });
   const filter = {};
   const search = line(req.query.search, 80);
   if (search) filter.$text = { $search: search };
   if (["active", "draft"].includes(req.query.status)) filter.status = req.query.status;
   const [products, total] = await Promise.all([
-    Product.find(filter).populate("category", "name slug").sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Product.find(filter).populate("category", "name slug").sort(SHOP_ORDER).skip(skip).limit(limit),
     Product.countDocuments(filter),
   ]);
   res.json(paginated(products.map(publicProduct), { page, limit, total }));
+}
+
+// PUT /api/products/admin/order (admin)  { ids: [first, second, …] }
+// Saves the order set by drag and drop: Sr no 1, 2, 3 … in that order.
+// Products not in the list keep their place after the listed ones.
+export async function reorderProducts(req, res) {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : null;
+  if (!ids?.length || ids.length > 5000 || !ids.every(isObjectId) || new Set(ids).size !== ids.length) {
+    throw badRequest("Send the product ids in their new order.");
+  }
+  const all = await Product.find().sort(SHOP_ORDER).select("_id").lean();
+  const known = new Set(all.map((p) => String(p._id)));
+  if (!ids.every((id) => known.has(id))) throw badRequest("Some of those products no longer exist. Reload the page.");
+
+  const listed = new Set(ids);
+  const ordered = [...ids, ...all.map((p) => String(p._id)).filter((id) => !listed.has(id))];
+  await Product.bulkWrite(
+    ordered.map((id, index) => ({ updateOne: { filter: { _id: id }, update: { $set: { sortOrder: index + 1 } } } })),
+  );
+  res.json({ ok: true, count: ordered.length });
 }
 
 // GET /api/products/admin/:id (admin) — drafts included
@@ -172,6 +197,9 @@ export async function createProduct(req, res) {
   const { appendImages, appendVideos, ...fields } = await productFields(req.body || {}, req);
   if (appendImages) fields.images = appendImages;
   if (appendVideos) fields.videos = appendVideos;
+  // New products go to the end of the shop order.
+  const last = await Product.findOne().sort({ sortOrder: -1 }).select("sortOrder").lean();
+  fields.sortOrder = (last?.sortOrder || 0) + 1;
   const product = await Product.create(fields);
   res.status(201).json(publicProduct(await product.populate("category", "name slug")));
 }

@@ -22,12 +22,15 @@ const productSchema = new mongoose.Schema(
     tags: { type: [String], default: [], index: true },
     featured: { type: Boolean, default: false, index: true },
     status: { type: String, enum: ["active", "draft"], default: "active", index: true },
+    // Place in the shop, set from the admin Products list (Sr no 1 = shown first).
+    sortOrder: { type: Number, default: 0 },
     rating: { type: Number, default: 0 },
     numReviews: { type: Number, default: 0 },
   },
   { timestamps: true },
 );
 
+productSchema.index({ status: 1, sortOrder: 1, createdAt: 1 });
 productSchema.index({ name: "text", brand: "text", tags: "text", shortDescription: "text" });
 
 export default mongoose.model("Product", productSchema);

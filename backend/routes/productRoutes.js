@@ -6,6 +6,7 @@ import {
   deleteProduct,
   getProduct,
   listProducts,
+  reorderProducts,
   updateProduct,
 } from "../controllers/productController.js";
 import { admin, protect } from "../middleware/authMiddleware.js";
@@ -16,6 +17,7 @@ const router = Router();
 router.get("/", listProducts);
 router.get("/admin/all", protect, admin, adminListProducts); // above "/:slug"
 router.get("/admin/:id", protect, admin, adminGetProduct);
+router.put("/admin/order", protect, admin, reorderProducts);
 router.get("/:slug", getProduct);
 
 router.post("/", protect, admin, productMedia, finishUploads, createProduct);

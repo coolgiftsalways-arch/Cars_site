@@ -19,7 +19,7 @@ function Bikes() {
   const [currentPage, setCurrentPage] = useState(1);
   const [toast, setToast] = useState("");
 
-  const { products: bikeProducts, error } = useStoreProducts({ vehicleType: "bike", sort: "popular" });
+  const { products: bikeProducts, error } = useStoreProducts({ vehicleType: "bike" });
   const categories = categoriesOf(bikeProducts);
   const loading = bikeProducts === null;
 
