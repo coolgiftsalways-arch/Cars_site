@@ -1,0 +1,133 @@
+// Reads backend/.env once and exposes every setting the server uses.
+// Nothing else in the codebase touches process.env directly.
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import dotenv from "dotenv";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, "..", ".env"), quiet: true });
+
+const str = (name, fallback = "") => {
+  const value = process.env[name];
+  return value === undefined || value === null ? fallback : String(value).trim();
+};
+
+const int = (name, fallback) => {
+  const value = Number.parseInt(str(name), 10);
+  return Number.isFinite(value) ? value : fallback;
+};
+
+const bool = (name, fallback) => {
+  const value = str(name).toLowerCase();
+  if (!value) return fallback;
+  return ["1", "true", "yes", "on"].includes(value);
+};
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const stripSlash = (url) => url.replace(/\/+$/, "");
+
+const nodeEnv = str("NODE_ENV", "development");
+
+// CLIENT_URL may list several storefront addresses separated by commas.
+const clientUrls = str("CLIENT_URL", "http://localhost:5173")
+  .split(",")
+  .map((url) => stripSlash(url.trim()))
+  .filter(Boolean);
+
+export const env = {
+  nodeEnv,
+  isProd: nodeEnv === "production",
+  isTest: nodeEnv === "test",
+
+  port: int("PORT", 5000),
+  trustProxy: int("TRUST_PROXY", 1),
+
+  mongoUri: str("MONGO_URI"),
+
+  jwtSecret: str("JWT_SECRET"),
+  jwtExpiresDays: clamp(int("JWT_EXPIRES_DAYS", 7), 1, 90),
+  adminEmail: str("ADMIN_EMAIL").toLowerCase(),
+  adminPassword: process.env.ADMIN_PASSWORD ? String(process.env.ADMIN_PASSWORD) : "",
+
+  clientUrls,
+  clientUrl: clientUrls[0],
+  // Public address of this API. Leave empty to detect it from each request.
+  serverUrl: stripSlash(str("SERVER_URL")),
+
+  razorpay: {
+    keyId: str("RAZORPAY_KEY_ID"),
+    keySecret: str("RAZORPAY_KEY_SECRET"),
+    webhookSecret: str("RAZORPAY_WEBHOOK_SECRET"),
+    upiOnly: bool("RAZORPAY_UPI_ONLY", false),
+    apiUrl: stripSlash(str("RAZORPAY_API_URL", "https://api.razorpay.com/v1")),
+  },
+
+  smtp: {
+    host: str("SMTP_HOST"),
+    port: int("SMTP_PORT", 465),
+    user: str("SMTP_USER"),
+    pass: process.env.SMTP_PASS ? String(process.env.SMTP_PASS) : "",
+    from: str("MAIL_FROM"),
+  },
+
+  orderAlertEmail: str("ORDER_ALERT_EMAIL"),
+
+  store: {
+    name: str("STORE_NAME", "AutoGadgete"),
+    supportEmail: str("SUPPORT_EMAIL"),
+    supportPhone: str("SUPPORT_PHONE"),
+
+    upiDiscountPercent: clamp(int("UPI_DISCOUNT_PERCENT", 0), 0, 90),
+    codEnabled: bool("COD_ENABLED", true),
+    // COD orders pay this much online first (to confirm the order), the rest in cash.
+    codAdvance: clamp(int("COD_ADVANCE", 0), 0, 100000),
+    codDiscountPercent: clamp(int("COD_DISCOUNT_PERCENT", 0), 0, 90),
+    upiDelivery: {
+      minDays: clamp(int("UPI_DELIVERY_MIN_DAYS", 3), 0, 60),
+      maxDays: clamp(int("UPI_DELIVERY_MAX_DAYS", 5), 0, 90),
+    },
+    codDelivery: {
+      minDays: clamp(int("COD_DELIVERY_MIN_DAYS", 5), 0, 60),
+      maxDays: clamp(int("COD_DELIVERY_MAX_DAYS", 8), 0, 90),
+    },
+    shippingFee: clamp(int("SHIPPING_FEE", 0), 0, 100000),
+    freeShippingAbove: clamp(int("FREE_SHIPPING_ABOVE", 0), 0, 10000000),
+    // Razorpay payment links need at least 15 minutes.
+    paymentWindowMinutes: clamp(int("PAYMENT_WINDOW_MINUTES", 30), 16, 24 * 60),
+    maxQuantityPerItem: clamp(int("MAX_QUANTITY_PER_ITEM", 10), 1, 100),
+  },
+};
+
+// Returns { errors, warnings } so server.js can print them.
+export function checkEnv() {
+  const errors = [];
+  const warnings = [];
+
+  if (!env.mongoUri) errors.push("MONGO_URI is missing — paste your MongoDB connection string.");
+
+  if (!env.jwtSecret) errors.push("JWT_SECRET is missing — set it to a long random string.");
+  else if (env.jwtSecret.length < 24) errors.push("JWT_SECRET is too short — use at least 24 characters.");
+
+  if (env.adminEmail && env.adminPassword.length > 0 && env.adminPassword.length < 8) {
+    errors.push("ADMIN_PASSWORD must be at least 8 characters long.");
+  }
+
+  if (!env.razorpay.keyId || !env.razorpay.keySecret) {
+    warnings.push("Razorpay keys are not set — online payment is off, only Cash on Delivery is offered.");
+  } else if (env.isProd && env.razorpay.keyId.startsWith("rzp_test_")) {
+    warnings.push("Razorpay is using TEST keys — no real money will be collected.");
+  }
+
+  if (!env.smtp.host || !env.smtp.user || !env.smtp.pass) {
+    warnings.push("SMTP is not set — order emails will be skipped (orders still work).");
+  }
+
+  if (!env.razorpay.keyId && !env.store.codEnabled) {
+    errors.push("No payment method is available: add Razorpay keys or set COD_ENABLED=true.");
+  }
+
+  return { errors, warnings };
+}
+
+export const isRazorpayConfigured = () => Boolean(env.razorpay.keyId && env.razorpay.keySecret);
+export const isSmtpConfigured = () => Boolean(env.smtp.host && env.smtp.user && env.smtp.pass);

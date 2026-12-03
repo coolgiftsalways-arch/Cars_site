@@ -1,0 +1,170 @@
+import Category from "../models/Category.js";
+import Product from "../models/Product.js";
+import { VEHICLE_TYPES } from "../config/store.js";
+import { badRequest, notFound, paginated } from "../utils/apiResponse.js";
+import { integer, isObjectId, line, pageParams, slugify, stringList, text } from "../utils/validate.js";
+import { uploadedPaths } from "../middleware/uploadMiddleware.js";
+
+const SORTS = {
+  newest: { createdAt: -1 },
+  "price-asc": { price: 1 },
+  "price-desc": { price: -1 },
+  rating: { rating: -1, numReviews: -1 },
+  popular: { numReviews: -1 },
+};
+
+// What shoppers see about a product.
+export const publicProduct = (product) => ({
+  id: product._id.toString(),
+  name: product.name,
+  slug: product.slug,
+  sku: product.sku,
+  brand: product.brand,
+  shortDescription: product.shortDescription,
+  description: product.description,
+  category: product.category && product.category.name
+    ? { id: product.category._id.toString(), name: product.category.name, slug: product.category.slug }
+    : null,
+  vehicleType: product.vehicleType,
+  price: product.price,
+  compareAtPrice: product.compareAtPrice > product.price ? product.compareAtPrice : 0,
+  inStock: product.stock > 0,
+  stock: product.stock,
+  images: product.images,
+  colors: product.colors,
+  features: product.features,
+  tags: product.tags,
+  featured: product.featured,
+  rating: product.rating,
+  numReviews: product.numReviews,
+});
+
+// GET /api/products?search=&category=<slug>&vehicleType=car&minPrice=&maxPrice=&featured=true&inStock=true&sort=newest&page=&limit=
+export async function listProducts(req, res) {
+  const { page, limit, skip } = pageParams(req.query, { defaultLimit: 12, maxLimit: 60 });
+  const filter = { status: "active" };
+
+  const search = line(req.query.search, 80);
+  if (search) filter.$text = { $search: search };
+
+  if (req.query.category) {
+    const category = await Category.findOne({ slug: String(req.query.category).toLowerCase() }).select("_id");
+    if (!category) return res.json(paginated([], { page, limit, total: 0 }));
+    filter.category = category._id;
+  }
+  if (VEHICLE_TYPES.includes(req.query.vehicleType)) filter.vehicleType = { $in: [req.query.vehicleType, "universal"] };
+
+  const minPrice = integer(req.query.minPrice, { min: 0 });
+  const maxPrice = integer(req.query.maxPrice, { min: 0 });
+  if (minPrice !== null || maxPrice !== null) {
+    filter.price = {};
+    if (minPrice !== null) filter.price.$gte = minPrice;
+    if (maxPrice !== null) filter.price.$lte = maxPrice;
+  }
+  if (req.query.featured === "true") filter.featured = true;
+  if (req.query.inStock === "true") filter.stock = { $gt: 0 };
+
+  const sort = SORTS[req.query.sort] || (search ? { score: { $meta: "textScore" } } : SORTS.newest);
+
+  const [products, total] = await Promise.all([
+    Product.find(filter).populate("category", "name slug").sort(sort).skip(skip).limit(limit),
+    Product.countDocuments(filter),
+  ]);
+  res.json(paginated(products.map(publicProduct), { page, limit, total }));
+}
+
+// GET /api/products/:slug  (slug or id)
+export async function getProduct(req, res) {
+  const key = String(req.params.slug);
+  const product = await Product.findOne(isObjectId(key) ? { _id: key } : { slug: key.toLowerCase() }).populate("category", "name slug");
+  if (!product || product.status !== "active") throw notFound("Product not found.");
+
+  const related = await Product.find({
+    _id: { $ne: product._id },
+    status: "active",
+    ...(product.category ? { category: product.category._id } : { vehicleType: product.vehicleType }),
+  })
+    .populate("category", "name slug")
+    .limit(4);
+
+  res.json({ product: publicProduct(product), related: related.map(publicProduct) });
+}
+
+// ---------- admin ----------
+
+async function productFields(body, req) {
+  const fields = {};
+  if (body.name !== undefined) fields.name = line(body.name, 140);
+  if (body.slug !== undefined || body.name !== undefined) fields.slug = slugify(body.slug || body.name);
+  for (const [key, max] of [["sku", 40], ["brand", 60], ["shortDescription", 300]]) {
+    if (body[key] !== undefined) fields[key] = line(body[key], max);
+  }
+  if (body.description !== undefined) fields.description = text(body.description, 8000);
+  if (body.category !== undefined) {
+    if (body.category && !isObjectId(body.category)) throw badRequest("Unknown category.");
+    if (body.category && !(await Category.exists({ _id: body.category }))) throw badRequest("Unknown category.");
+    fields.category = body.category || undefined;
+  }
+  if (VEHICLE_TYPES.includes(body.vehicleType)) fields.vehicleType = body.vehicleType;
+  for (const key of ["price", "compareAtPrice", "stock"]) {
+    if (body[key] === undefined) continue;
+    const value = integer(body[key], { min: 0, max: 10000000 });
+    if (value === null) throw badRequest(`${key} must be a whole number.`);
+    fields[key] = value;
+  }
+  for (const key of ["colors", "features", "tags"]) {
+    if (body[key] !== undefined) fields[key] = stringList(body[key], { maxItems: 20, maxLength: 120 });
+  }
+  if (body.featured !== undefined) fields.featured = body.featured === true || body.featured === "true";
+  if (["active", "draft"].includes(body.status)) fields.status = body.status;
+
+  // Existing image URLs (to keep / reorder) + newly uploaded files.
+  const uploaded = uploadedPaths(req);
+  if (body.images !== undefined || uploaded.length) {
+    const kept = body.images !== undefined ? stringList(body.images, { maxItems: 12, maxLength: 500 }) : null;
+    fields.images = kept ? [...kept, ...uploaded].slice(0, 12) : null;
+    fields.appendImages = kept ? null : uploaded;
+  }
+  return fields;
+}
+
+// GET /api/products/admin/all?search=&status=
+export async function adminListProducts(req, res) {
+  const { page, limit, skip } = pageParams(req.query, { defaultLimit: 25, maxLimit: 100 });
+  const filter = {};
+  const search = line(req.query.search, 80);
+  if (search) filter.$text = { $search: search };
+  if (["active", "draft"].includes(req.query.status)) filter.status = req.query.status;
+  const [products, total] = await Promise.all([
+    Product.find(filter).populate("category", "name slug").sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Product.countDocuments(filter),
+  ]);
+  res.json(paginated(products.map(publicProduct), { page, limit, total }));
+}
+
+// POST /api/products (admin, multipart: fields + "images" files)
+export async function createProduct(req, res) {
+  const { appendImages, ...fields } = await productFields(req.body || {}, req);
+  if (appendImages) fields.images = appendImages;
+  const product = await Product.create(fields);
+  res.status(201).json(publicProduct(await product.populate("category", "name slug")));
+}
+
+// PATCH /api/products/:id (admin)
+export async function updateProduct(req, res) {
+  const product = await Product.findById(req.params.id);
+  if (!product) throw notFound("Product not found.");
+  const { appendImages, images, ...fields } = await productFields(req.body || {}, req);
+  product.set(fields);
+  if (images) product.images = images;
+  if (appendImages?.length) product.images = [...product.images, ...appendImages].slice(0, 12);
+  await product.save();
+  res.json(publicProduct(await product.populate("category", "name slug")));
+}
+
+// DELETE /api/products/:id (admin) — old orders keep their own copy of the item.
+export async function deleteProduct(req, res) {
+  const product = await Product.findByIdAndDelete(req.params.id);
+  if (!product) throw notFound("Product not found.");
+  res.json({ ok: true });
+}
