@@ -45,6 +45,8 @@ export function errorHandler(error, req, res, next) {
   }
   if (error?.type === "entity.parse.failed") return res.status(400).json({ message: "The request could not be read." });
   if (error?.type === "entity.too.large") return res.status(413).json({ message: "That request is too large." });
+  // A file that isn't there (static /uploads or /assets) is a plain 404, not a server error.
+  if (error?.status === 404 || error?.code === "ENOENT") return res.status(404).json({ message: "Not found" });
 
   console.error(`[${req.method} ${req.originalUrl}]`, error);
   res.status(500).json({ message: "Something went wrong on our side. Please try again." });

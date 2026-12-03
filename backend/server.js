@@ -2,7 +2,7 @@
 import mongoose from "mongoose";
 import { env, checkEnv, isCloudinaryConfigured } from "./config/env.js";
 import { connectDB } from "./config/db.js";
-import { createApp } from "./app.js";
+import { createApp, hasFrontendBuild } from "./app.js";
 import Review from "./models/Review.js";
 import User from "./models/User.js";
 import { startPaymentSweep } from "./services/paymentSweep.js";
@@ -53,7 +53,10 @@ async function main() {
       : "Uploads → local folder backend/uploads (set CLOUDINARY_* in .env for deploys)",
   );
 
-  const server = createApp().listen(env.port, () => console.log(`API running on http://localhost:${env.port}`));
+  if (hasFrontendBuild()) console.log("Shop → serving the React build from frontend/dist (same domain as the API)");
+  else if (env.isProd) console.warn('⚠ frontend/dist not found — run "npm run build" in the project folder so this server also serves the shop.');
+
+  const server = createApp().listen(env.port, () => console.log(`Server running on http://localhost:${env.port}`));
   const stopSweep = startPaymentSweep();
 
   const shutdown = async () => {

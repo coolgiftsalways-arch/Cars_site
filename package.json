@@ -1,1 +1,17 @@
-{}
+{
+  "name": "autogadgete",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AutoGadgete store: Express API + React shop served together from one Node server.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm install --prefix backend --omit=dev && npm install --prefix frontend --include=dev && npm run build --prefix frontend",
+    "start": "node server.js",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "seed": "npm run seed --prefix backend"
+  }
+}
