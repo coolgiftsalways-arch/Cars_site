@@ -35,6 +35,7 @@ export const publicProduct = (product) => ({
   features: product.features,
   tags: product.tags,
   featured: product.featured,
+  status: product.status,
   rating: product.rating,
   numReviews: product.numReviews,
 });
@@ -112,8 +113,13 @@ async function productFields(body, req) {
     if (value === null) throw badRequest(`${key} must be a whole number.`);
     fields[key] = value;
   }
-  for (const key of ["colors", "features", "tags"]) {
+  for (const key of ["colors", "tags"]) {
     if (body[key] !== undefined) fields[key] = stringList(body[key], { maxItems: 20, maxLength: 120 });
+  }
+  // Features may contain commas, so a text value is split on new lines only.
+  if (body.features !== undefined) {
+    const list = typeof body.features === "string" ? body.features.split("\n") : body.features;
+    fields.features = stringList(list, { maxItems: 20, maxLength: 200 });
   }
   if (body.featured !== undefined) fields.featured = body.featured === true || body.featured === "true";
   if (["active", "draft"].includes(body.status)) fields.status = body.status;
@@ -121,7 +127,8 @@ async function productFields(body, req) {
   // Existing image URLs (to keep / reorder) + newly uploaded files.
   const uploaded = uploadedPaths(req);
   if (body.images !== undefined || uploaded.length) {
-    const kept = body.images !== undefined ? stringList(body.images, { maxItems: 12, maxLength: 500 }) : null;
+    const keptList = typeof body.images === "string" ? body.images.split("\n") : body.images;
+    const kept = body.images !== undefined ? stringList(keptList, { maxItems: 12, maxLength: 500 }) : null;
     fields.images = kept ? [...kept, ...uploaded].slice(0, 12) : null;
     fields.appendImages = kept ? null : uploaded;
   }
@@ -140,6 +147,14 @@ export async function adminListProducts(req, res) {
     Product.countDocuments(filter),
   ]);
   res.json(paginated(products.map(publicProduct), { page, limit, total }));
+}
+
+// GET /api/products/admin/:id (admin) — drafts included
+export async function adminGetProduct(req, res) {
+  if (!isObjectId(req.params.id)) throw notFound("Product not found.");
+  const product = await Product.findById(req.params.id).populate("category", "name slug");
+  if (!product) throw notFound("Product not found.");
+  res.json(publicProduct(product));
 }
 
 // POST /api/products (admin, multipart: fields + "images" files)

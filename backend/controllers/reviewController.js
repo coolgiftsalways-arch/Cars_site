@@ -61,6 +61,28 @@ export async function upsertReview(req, res) {
   res.status(201).json(publicReview(review));
 }
 
+// GET /api/reviews?page= (admin) — newest reviews across all products
+export async function adminListReviews(req, res) {
+  const { page, limit, skip } = pageParams(req.query, { defaultLimit: 25, maxLimit: 100 });
+  const filter = {};
+  const rating = integer(req.query.rating, { min: 1, max: 5 });
+  if (rating) filter.rating = rating;
+  const [reviews, total] = await Promise.all([
+    Review.find(filter).populate("product", "name slug").populate("user", "email").sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Review.countDocuments(filter),
+  ]);
+  res.json(
+    paginated(
+      reviews.map((review) => ({
+        ...publicReview(review),
+        product: review.product ? { id: review.product._id.toString(), name: review.product.name, slug: review.product.slug } : null,
+        email: review.user?.email || "",
+      })),
+      { page, limit, total },
+    ),
+  );
+}
+
 // DELETE /api/reviews/:id — your own review, or any review for an admin.
 export async function deleteReview(req, res) {
   if (!isObjectId(req.params.id)) throw notFound("Review not found.");

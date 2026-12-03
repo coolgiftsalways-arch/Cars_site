@@ -13,6 +13,14 @@ export async function listCategories(req, res) {
   res.json({ items: categories });
 }
 
+// GET /api/categories/admin/all (admin) — includes hidden categories
+export async function adminListCategories(req, res) {
+  const categories = await Category.find().sort({ sortOrder: 1, name: 1 }).lean();
+  const counts = await Product.aggregate([{ $group: { _id: "$category", count: { $sum: 1 } } }]);
+  const byId = new Map(counts.map((row) => [String(row._id), row.count]));
+  res.json({ items: categories.map((category) => ({ ...category, productCount: byId.get(String(category._id)) || 0 })) });
+}
+
 // GET /api/categories/:slug
 export async function getCategory(req, res) {
   const category = await Category.findOne({ slug: String(req.params.slug).toLowerCase(), active: true }).lean();

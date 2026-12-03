@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  adminGetProduct,
   adminListProducts,
   createProduct,
   deleteProduct,
@@ -14,6 +15,7 @@ const router = Router();
 
 router.get("/", listProducts);
 router.get("/admin/all", protect, admin, adminListProducts); // above "/:slug"
+router.get("/admin/:id", protect, admin, adminGetProduct);
 router.get("/:slug", getProduct);
 
 router.post("/", protect, admin, upload.array("images", 8), createProduct);

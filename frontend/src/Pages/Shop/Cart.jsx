@@ -1,0 +1,132 @@
+import { Link, useNavigate } from "react-router-dom";
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { ProductImage } from "../../components/ProductCard";
+import { useCart } from "../../context/CartContext";
+import { rupees } from "../../utils/format";
+import useQuote from "./useQuote";
+import "../../Style/Shop.css";
+
+export function Summary({ quote, method }) {
+  const option = method ? quote.options[method] : null;
+  return (
+    <dl className="sf-summary">
+      <div>
+        <dt>Subtotal ({quote.itemCount} item{quote.itemCount === 1 ? "" : "s"})</dt>
+        <dd>{rupees(quote.subtotal)}</dd>
+      </div>
+      {option?.discount > 0 && (
+        <div className="sf-summary-good">
+          <dt>{method === "upi" ? "Online payment" : "COD"} discount ({option.discountPercent}%)</dt>
+          <dd>− {rupees(option.discount)}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Shipping</dt>
+        <dd>{(option || quote.options.cod).shippingFee ? rupees((option || quote.options.cod).shippingFee) : "Free"}</dd>
+      </div>
+      <div className="sf-summary-total">
+        <dt>Total</dt>
+        <dd>{rupees(option ? option.total : quote.subtotal + quote.options.cod.shippingFee)}</dd>
+      </div>
+      {option && method === "cod" && option.advance > 0 && (
+        <>
+          <div>
+            <dt>Pay now to confirm</dt>
+            <dd>{rupees(option.payNow)}</dd>
+          </div>
+          <div>
+            <dt>Pay on delivery</dt>
+            <dd>{rupees(option.payOnDelivery)}</dd>
+          </div>
+        </>
+      )}
+    </dl>
+  );
+}
+
+export default function Cart() {
+  const { items, setQuantity, remove } = useCart();
+  const { quote, problems, clearProblems, error, loading } = useQuote();
+  const navigate = useNavigate();
+
+  if (!items.length) {
+    return (
+      <div className="sf-page sf-empty">
+        <h1 className="sf-title">Your cart is empty.</h1>
+        <Link to="/shop" className="sf-btn">
+          Start shopping
+        </Link>
+      </div>
+    );
+  }
+
+  const upiPercent = quote?.options.upi.enabled ? quote.options.upi.discountPercent : 0;
+
+  return (
+    <div className="sf-page">
+      <header className="sf-page-head">
+        <span className="sf-kicker">YOUR CART</span>
+        <h1 className="sf-title">Cart</h1>
+      </header>
+
+      {problems.length > 0 && (
+        <div className="sf-alert" role="status">
+          {problems.map((p) => (
+            <p key={p.message}>{p.message}</p>
+          ))}
+          <button type="button" className="sf-link-inline" onClick={clearProblems}>
+            OK
+          </button>
+        </div>
+      )}
+      {error && <p className="sf-alert">{error}</p>}
+
+      <div className="sf-cart">
+        <ul className="sf-lines">
+          {(quote?.items || []).map((line) => (
+            <li key={line.key || line.productId} className="sf-line">
+              <Link to={`/product/${line.slug}`} className="sf-line-img">
+                <ProductImage product={{ name: line.name, images: line.image ? [line.image] : [] }} />
+              </Link>
+              <div className="sf-line-info">
+                <Link to={`/product/${line.slug}`}>{line.name}</Link>
+                {line.color && <span className="sf-muted">Colour: {line.color}</span>}
+                <span className="sf-price">
+                  {rupees(line.price)}
+                  {line.compareAtPrice > 0 && <s>{rupees(line.compareAtPrice)}</s>}
+                </span>
+              </div>
+              <div className="sf-qty">
+                <button type="button" onClick={() => setQuantity(line.key, line.quantity - 1)} aria-label="Less">
+                  <Minus size={15} />
+                </button>
+                <span>{line.quantity}</span>
+                <button type="button" disabled={line.quantity >= line.maxQuantity} onClick={() => setQuantity(line.key, line.quantity + 1)} aria-label="More">
+                  <Plus size={15} />
+                </button>
+              </div>
+              <strong className="sf-line-total">{rupees(line.lineTotal)}</strong>
+              <button type="button" className="sf-icon-btn" onClick={() => remove(line.key)} aria-label={`Remove ${line.name}`}>
+                <Trash2 size={17} />
+              </button>
+            </li>
+          ))}
+          {!quote && loading && <li className="sf-line sf-skeleton" style={{ height: 110 }} />}
+        </ul>
+
+        {quote && (
+          <aside className="sf-panel sf-sticky">
+            <Summary quote={quote} />
+            {upiPercent > 0 && <p className="sf-ok">Pay online and save {upiPercent}% at checkout.</p>}
+            <button type="button" className="sf-btn sf-btn-block" disabled={loading || !quote.items.length} onClick={() => navigate("/checkout")}>
+              Checkout
+            </button>
+            <Link to="/shop" className="sf-link-inline sf-center">
+              Continue shopping
+            </Link>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}

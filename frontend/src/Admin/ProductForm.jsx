@@ -1,0 +1,261 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { api, assetUrl } from "../api/client";
+import { PageHead } from "./shared";
+
+const EMPTY = {
+  name: "",
+  slug: "",
+  sku: "",
+  brand: "",
+  shortDescription: "",
+  description: "",
+  category: "",
+  vehicleType: "universal",
+  price: "",
+  compareAtPrice: "",
+  stock: "",
+  colors: "",
+  features: "",
+  tags: "",
+  featured: false,
+  status: "active",
+  images: [],
+};
+
+export default function ProductForm() {
+  const { id } = useParams();
+  const isNew = !id;
+  const navigate = useNavigate();
+  const [form, setForm] = useState(EMPTY);
+  const [files, setFiles] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(!isNew);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    api("/categories/admin/all")
+      .then((data) => setCategories(data.items))
+      .catch(() => setCategories([]));
+  }, []);
+
+  useEffect(() => {
+    if (isNew) return;
+    api(`/products/admin/${id}`)
+      .then((product) => {
+        setForm({
+          ...EMPTY,
+          ...product,
+          category: product.category?.id || "",
+          compareAtPrice: product.compareAtPrice || "",
+          colors: product.colors.join(", "),
+          features: product.features.join("\n"),
+          tags: product.tags.join(", "),
+        });
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [id, isNew]);
+
+  const set = (field) => (event) =>
+    setForm({ ...form, [field]: event.target.type === "checkbox" ? event.target.checked : event.target.value });
+
+  const moveImage = (index, by) => {
+    const images = [...form.images];
+    const [image] = images.splice(index, 1);
+    images.splice(index + by, 0, image);
+    setForm({ ...form, images });
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setSaved(false);
+
+    const body = new FormData();
+    const fields = {
+      ...form,
+      slug: form.slug || "",
+      price: String(form.price || 0),
+      compareAtPrice: String(form.compareAtPrice || 0),
+      stock: String(form.stock || 0),
+      featured: String(form.featured),
+      // Features: one per line.
+      features: form.features
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .join("\n"),
+      images: form.images.join("\n"), // images to keep, in order
+    };
+    if (!fields.slug) delete fields.slug;
+    ["id", "inStock", "rating", "numReviews"].forEach((key) => delete fields[key]);
+    Object.entries(fields).forEach(([key, value]) => body.append(key, value));
+    files.forEach((file) => body.append("images", file));
+
+    try {
+      const product = await api(isNew ? "/products" : `/products/${id}`, { method: isNew ? "POST" : "PATCH", body });
+      setFiles([]);
+      if (isNew) return navigate(`/admin/products/${product.id}`, { replace: true });
+      setForm((current) => ({ ...current, images: product.images, slug: product.slug }));
+      setSaved(true);
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
+  };
+
+  if (loading) return <p className="ad-muted">Loading…</p>;
+
+  return (
+    <>
+      <PageHead title={isNew ? "Add product" : form.name || "Edit product"}>
+        {!isNew && form.status === "active" && (
+          <a href={`/product/${form.slug}`} target="_blank" rel="noreferrer" className="ad-btn ad-btn-ghost">
+            View in store
+          </a>
+        )}
+        <Link to="/admin/products" className="ad-btn ad-btn-ghost">
+          Back
+        </Link>
+      </PageHead>
+
+      <form className="ad-two" onSubmit={submit}>
+        <div className="ad-stack">
+          <section className="ad-card ad-form">
+            <label>
+              Name
+              <input required value={form.name} onChange={set("name")} />
+            </label>
+            <label>
+              Short description (shown on cards and at the top of the page)
+              <input value={form.shortDescription} maxLength={300} onChange={set("shortDescription")} />
+            </label>
+            <label>
+              Full description
+              <textarea rows={7} value={form.description} onChange={set("description")} />
+            </label>
+            <label>
+              Features (one per line)
+              <textarea rows={4} value={form.features} onChange={set("features")} />
+            </label>
+          </section>
+
+          <section className="ad-card ad-form">
+            <h2>Images</h2>
+            {form.images.length > 0 && (
+              <div className="ad-images">
+                {form.images.map((src, index) => (
+                  <figure key={src}>
+                    <img src={assetUrl(src)} alt="" />
+                    {index === 0 && <figcaption>Main</figcaption>}
+                    <div>
+                      <button type="button" disabled={index === 0} onClick={() => moveImage(index, -1)} aria-label="Move left">
+                        <ArrowLeft size={14} />
+                      </button>
+                      <button type="button" disabled={index === form.images.length - 1} onClick={() => moveImage(index, 1)} aria-label="Move right">
+                        <ArrowRight size={14} />
+                      </button>
+                      <button type="button" onClick={() => setForm({ ...form, images: form.images.filter((img) => img !== src) })} aria-label="Remove">
+                        <X size={14} />
+                      </button>
+                    </div>
+                  </figure>
+                ))}
+              </div>
+            )}
+            <label>
+              Add images (JPG, PNG, WebP · max 5 MB each · up to 8 at a time)
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(e) => setFiles([...e.target.files])} />
+            </label>
+            {files.length > 0 && <p className="ad-muted">{files.length} new image(s) will upload when you save.</p>}
+          </section>
+        </div>
+
+        <div className="ad-stack">
+          <section className="ad-card ad-form">
+            <div className="ad-row-2">
+              <label>
+                Price (₹)
+                <input required type="number" min="1" step="1" value={form.price} onChange={set("price")} />
+              </label>
+              <label>
+                MRP / compare-at (₹)
+                <input type="number" min="0" step="1" value={form.compareAtPrice} onChange={set("compareAtPrice")} />
+              </label>
+            </div>
+            <label>
+              Stock
+              <input required type="number" min="0" step="1" value={form.stock} onChange={set("stock")} />
+            </label>
+            <label>
+              Status
+              <select value={form.status} onChange={set("status")}>
+                <option value="active">Active (visible in store)</option>
+                <option value="draft">Draft (hidden)</option>
+              </select>
+            </label>
+            <label className="ad-check">
+              <input type="checkbox" checked={form.featured} onChange={set("featured")} /> Featured on the home page
+            </label>
+          </section>
+
+          <section className="ad-card ad-form">
+            <label>
+              Vehicle
+              <select value={form.vehicleType} onChange={set("vehicleType")}>
+                <option value="bike">Bike</option>
+                <option value="car">Car</option>
+                <option value="cycle">Cycle</option>
+                <option value="universal">Universal (all)</option>
+              </select>
+            </label>
+            <label>
+              Category
+              <select value={form.category} onChange={set("category")}>
+                <option value="">None</option>
+                {categories.map((c) => (
+                  <option key={c._id} value={c._id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Colours (comma separated)
+              <input value={form.colors} placeholder="Black, Silver" onChange={set("colors")} />
+            </label>
+            <div className="ad-row-2">
+              <label>
+                Brand
+                <input value={form.brand} onChange={set("brand")} />
+              </label>
+              <label>
+                SKU
+                <input value={form.sku} onChange={set("sku")} />
+              </label>
+            </div>
+            <label>
+              Tags (comma separated, help search)
+              <input value={form.tags} onChange={set("tags")} />
+            </label>
+            <label>
+              URL slug (blank = from the name)
+              <input value={form.slug} onChange={set("slug")} />
+            </label>
+          </section>
+
+          {error && <p className="ad-alert">{error}</p>}
+          {saved && <p className="ad-ok">Saved.</p>}
+          <button className="ad-btn" disabled={busy}>
+            {busy ? "Saving…" : isNew ? "Create product" : "Save changes"}
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}

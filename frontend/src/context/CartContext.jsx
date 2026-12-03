@@ -1,0 +1,69 @@
+// The cart lives in the browser (localStorage). It only stores what was
+// chosen — prices and stock always come from the backend (/api/orders/quote).
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+
+const CART_KEY = "ag_cart";
+const CartContext = createContext(null);
+
+const load = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+};
+
+export function CartProvider({ children }) {
+  const [items, setItems] = useState(load);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(items));
+    } catch {
+      /* private mode */
+    }
+  }, [items]);
+
+  const add = useCallback((product, { color = "", quantity = 1 } = {}) => {
+    const key = `${product.id}:${color}`;
+    setItems((current) => {
+      const existing = current.find((item) => item.key === key);
+      if (existing) return current.map((item) => (item.key === key ? { ...item, quantity: item.quantity + quantity } : item));
+      return [...current, { key, productId: product.id, slug: product.slug, color, quantity }];
+    });
+  }, []);
+
+  const setQuantity = useCallback((key, quantity) => {
+    setItems((current) =>
+      quantity <= 0 ? current.filter((item) => item.key !== key) : current.map((item) => (item.key === key ? { ...item, quantity } : item)),
+    );
+  }, []);
+
+  const remove = useCallback((key) => setItems((current) => current.filter((item) => item.key !== key)), []);
+  const clear = useCallback(() => setItems([]), []);
+
+  // Make the cart match what the server says (sold out items removed, quantities trimmed).
+  const syncFromQuote = useCallback((quoteItems) => {
+    setItems((current) => {
+      const next = quoteItems.map((line) => ({
+        key: line.key || `${line.productId}:${line.color}`,
+        productId: line.productId,
+        slug: line.slug,
+        color: line.color,
+        quantity: line.quantity,
+      }));
+      return JSON.stringify(next) === JSON.stringify(current) ? current : next;
+    });
+  }, []);
+
+  const count = items.reduce((sum, item) => sum + item.quantity, 0);
+  const value = useMemo(
+    () => ({ items, count, add, setQuantity, remove, clear, syncFromQuote }),
+    [items, count, add, setQuantity, remove, clear, syncFromQuote],
+  );
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const useCart = () => useContext(CartContext);

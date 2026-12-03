@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -11,20 +12,31 @@ import {
 } from "lucide-react";
 
 import "../Style/Navbar.css";
+import { useCart } from "../context/CartContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const links = [
-  { label: "HOME", href: "#home" },
-  { label: "BIKES", href: "#bikes" },
-  { label: "CARS", href: "#cars" },
-  { label: "CYCLES", href: "#cycles" },
+  { label: "HOME", href: "/" },
+  { label: "BIKES", href: "/shop?vehicle=bike" },
+  { label: "CARS", href: "/shop?vehicle=car" },
+  { label: "CYCLES", href: "/shop?vehicle=cycle" },
 ];
+
+// Which link is highlighted for the current page.
+function activeFor(location) {
+  if (location.pathname === "/") return "HOME";
+  const vehicle = new URLSearchParams(location.search).get("vehicle");
+  return { bike: "BIKES", car: "CARS", cycle: "CYCLES" }[vehicle] || "";
+}
 
 export default function Navbar() {
   const navRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeLink, setActiveLink] = useState("HOME");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { count } = useCart();
+  const activeLink = activeFor(location);
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -75,9 +87,7 @@ export default function Navbar() {
     setMenuOpen(false);
   };
 
-  // Update active navigation link
-  const handleNavigation = (label) => {
-    setActiveLink(label);
+  const handleNavigation = () => {
     closeMenu();
   };
 
@@ -93,10 +103,10 @@ export default function Navbar() {
 
         {/* BRAND LOGO */}
 
-        <a
-          href="#home"
+        <Link
+          to="/"
           className="ag-brand"
-          onClick={() => handleNavigation("HOME")}
+          onClick={handleNavigation}
           aria-label="AutoGadgete home"
         >
           <span className="ag-brand-symbol">
@@ -112,7 +122,7 @@ export default function Navbar() {
             </span>
             <b>.</b>
           </span>
-        </a>
+        </Link>
 
         {/* NAVIGATION LINKS */}
 
@@ -122,20 +132,20 @@ export default function Navbar() {
           }`}
         >
           {links.map((link, index) => (
-            <a
+            <Link
               key={link.label}
-              href={link.href}
+              to={link.href}
               className={
                 activeLink === link.label ? "active" : ""
               }
-              onClick={() => handleNavigation(link.label)}
+              onClick={handleNavigation}
             >
               <small>
                 0{index + 1}
               </small>
 
               {link.label}
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -149,6 +159,10 @@ export default function Navbar() {
             className="ag-nav-icon"
             type="button"
             aria-label="Search"
+            onClick={() => {
+              closeMenu();
+              navigate("/shop?focus=search");
+            }}
           >
             <Search
               size={19}
@@ -158,9 +172,9 @@ export default function Navbar() {
 
           {/* SHOP COLLECTION */}
 
-          <a
+          <Link
             className="ag-shop-link"
-            href="#explore"
+            to="/shop"
             onClick={closeMenu}
           >
             <span>SHOP COLLECTION</span>
@@ -169,22 +183,23 @@ export default function Navbar() {
               size={16}
               strokeWidth={2}
             />
-          </a>
+          </Link>
 
           {/* SHOPPING BAG */}
 
-          <a
+          <Link
             className="ag-bag-link"
-            href="#cart"
-            aria-label="Shopping bag"
+            to="/cart"
+            onClick={closeMenu}
+            aria-label={`Shopping bag, ${count} item${count === 1 ? "" : "s"}`}
           >
             <ShoppingBag
               size={19}
               strokeWidth={1.7}
             />
 
-            <span>0</span>
-          </a>
+            <span>{count}</span>
+          </Link>
 
           {/* MOBILE MENU */}
 

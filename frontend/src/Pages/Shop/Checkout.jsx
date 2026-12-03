@@ -1,0 +1,253 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Banknote, Smartphone } from "lucide-react";
+import { api } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useCart } from "../../context/CartContext";
+import { randomKey, rupees } from "../../utils/format";
+import { Summary } from "./Cart";
+import useQuote from "./useQuote";
+import "../../Style/Shop.css";
+
+const SAVED_KEY = "ag_checkout_details";
+
+const loadSaved = () => {
+  try {
+    return JSON.parse(localStorage.getItem(SAVED_KEY) || "null");
+  } catch {
+    return null;
+  }
+};
+
+const EMPTY = { firstName: "", lastName: "", email: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
+
+export default function Checkout() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { items, clear } = useCart();
+  const { quote, error: quoteError, loading } = useQuote();
+  const [config, setConfig] = useState(null);
+  const [form, setForm] = useState(() => ({ ...EMPTY, ...(loadSaved() || {}) }));
+  const [chosenMethod, setMethod] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  // Same key for retries of this checkout, so a double click can't create two orders.
+  const checkoutKey = useMemo(() => randomKey(), []);
+
+  useEffect(() => {
+    api("/payments/config").then(setConfig).catch(() => setConfig(null));
+  }, []);
+
+  // Fill in what we know about a signed-in customer.
+  useEffect(() => {
+    if (!user) return;
+    const [firstName, ...rest] = user.name.split(" ");
+    const address = user.addresses?.find((a) => a.isDefault) || user.addresses?.[0];
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- prefill once the account has loaded
+    setForm((current) => ({
+      ...current,
+      firstName: current.firstName || firstName,
+      lastName: current.lastName || rest.join(" "),
+      email: current.email || user.email,
+      phone: current.phone || user.phone || "",
+      ...(address && !current.line1
+        ? { line1: address.line1, line2: address.line2, city: address.city, state: address.state, pincode: address.pincode }
+        : {}),
+    }));
+  }, [user]);
+
+  // Until the shopper picks one, default to the first available method (online first).
+  const method =
+    chosenMethod || (quote?.options.upi.enabled ? "upi" : quote?.options.cod.enabled ? "cod" : "");
+
+  if (!items.length) {
+    return (
+      <div className="sf-page sf-empty">
+        <h1 className="sf-title">Your cart is empty.</h1>
+        <Link to="/shop" className="sf-btn">
+          Start shopping
+        </Link>
+      </div>
+    );
+  }
+
+  const set = (field) => (event) => setForm({ ...form, [field]: event.target.value });
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!method) return setError("Please choose a payment method.");
+    setBusy(true);
+    setError("");
+    try {
+      try {
+        const { email, phone, firstName, lastName, line1, line2, city, state, pincode } = form;
+        localStorage.setItem(SAVED_KEY, JSON.stringify({ email, phone, firstName, lastName, line1, line2, city, state, pincode }));
+      } catch {
+        /* private mode */
+      }
+
+      const order = await api("/orders/checkout", {
+        method: "POST",
+        body: {
+          items,
+          paymentMethod: method,
+          expectedTotal: quote.options[method].total,
+          checkoutKey,
+          customer: { firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone },
+          shippingAddress: { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode },
+        },
+      });
+
+      if (order.paymentUrl) {
+        navigate(`/pay/${order.orderId}`, { state: order });
+      } else {
+        clear();
+        navigate(`/order-success?order=${order.orderId}`);
+      }
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  const upi = quote?.options.upi;
+  const cod = quote?.options.cod;
+
+  return (
+    <div className="sf-page">
+      <header className="sf-page-head">
+        <span className="sf-kicker">CHECKOUT</span>
+        <h1 className="sf-title">Delivery & payment</h1>
+      </header>
+
+      <form className="sf-cart" onSubmit={submit}>
+        <div className="sf-form sf-checkout-form">
+          <fieldset>
+            <legend>Contact</legend>
+            <div className="sf-row">
+              <label>
+                First name
+                <input required autoComplete="given-name" value={form.firstName} onChange={set("firstName")} />
+              </label>
+              <label>
+                Last name
+                <input required autoComplete="family-name" value={form.lastName} onChange={set("lastName")} />
+              </label>
+            </div>
+            <div className="sf-row">
+              <label>
+                Email
+                <input required type="email" autoComplete="email" value={form.email} onChange={set("email")} />
+              </label>
+              <label>
+                Mobile number
+                <input required type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile" value={form.phone} onChange={set("phone")} />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Delivery address</legend>
+            <label>
+              House / flat, street
+              <input required autoComplete="address-line1" value={form.line1} onChange={set("line1")} />
+            </label>
+            <label>
+              Area, landmark (optional)
+              <input autoComplete="address-line2" value={form.line2} onChange={set("line2")} />
+            </label>
+            <div className="sf-row sf-row-3">
+              <label>
+                City
+                <input required autoComplete="address-level2" value={form.city} onChange={set("city")} />
+              </label>
+              <label>
+                State
+                <select required value={form.state} onChange={set("state")}>
+                  <option value="">Select</option>
+                  {(config?.states || []).map((state) => (
+                    <option key={state}>{state}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                PIN code
+                <input required inputMode="numeric" maxLength={6} autoComplete="postal-code" value={form.pincode} onChange={set("pincode")} />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Payment</legend>
+            {quote ? (
+              <div className="sf-methods">
+                {upi.enabled && (
+                  <label className={`sf-method ${method === "upi" ? "active" : ""}`}>
+                    <input type="radio" name="method" value="upi" checked={method === "upi"} onChange={() => setMethod("upi")} />
+                    <Smartphone size={22} />
+                    <span>
+                      <strong>Pay online — {rupees(upi.total)}</strong>
+                      <small>
+                        UPI, cards, netbanking via Razorpay
+                        {upi.discountPercent > 0 && ` · ${upi.discountPercent}% off`} · delivery in {upi.delivery.minDays}–{upi.delivery.maxDays} days
+                      </small>
+                    </span>
+                  </label>
+                )}
+                {cod.enabled && (
+                  <label className={`sf-method ${method === "cod" ? "active" : ""}`}>
+                    <input type="radio" name="method" value="cod" checked={method === "cod"} onChange={() => setMethod("cod")} />
+                    <Banknote size={22} />
+                    <span>
+                      <strong>Cash on Delivery — {rupees(cod.total)}</strong>
+                      <small>
+                        {cod.advance > 0
+                          ? `Pay ${rupees(cod.advance)} now to confirm, ${rupees(cod.payOnDelivery)} in cash on delivery`
+                          : "Pay in cash when it arrives"}
+                        {cod.discountPercent > 0 && ` · ${cod.discountPercent}% off`} · delivery in {cod.delivery.minDays}–{cod.delivery.maxDays} days
+                      </small>
+                    </span>
+                  </label>
+                )}
+                {!upi.enabled && !cod.enabled && <p className="sf-alert">Payments are not available right now.</p>}
+              </div>
+            ) : (
+              <div className="sf-skeleton" style={{ height: 80 }} />
+            )}
+          </fieldset>
+        </div>
+
+        <aside className="sf-panel sf-sticky">
+          <h3>Order summary</h3>
+          {quote && (
+            <ul className="sf-mini-lines">
+              {quote.items.map((line) => (
+                <li key={line.key || line.productId}>
+                  <span>
+                    {line.name}
+                    {line.color && ` · ${line.color}`} × {line.quantity}
+                  </span>
+                  <span>{rupees(line.lineTotal)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {quote && <Summary quote={quote} method={method} />}
+          {(error || quoteError) && <p className="sf-alert">{error || quoteError}</p>}
+          <button className="sf-btn sf-btn-block" disabled={busy || loading || !quote || !method}>
+            {busy
+              ? "Please wait…"
+              : method === "upi"
+                ? `Pay ${rupees(upi.payNow)}`
+                : method === "cod" && cod.advance > 0
+                  ? `Pay ${rupees(cod.payNow)} & place order`
+                  : "Place order"}
+          </button>
+          <Link to="/cart" className="sf-link-inline sf-center">
+            Back to cart
+          </Link>
+        </aside>
+      </form>
+    </div>
+  );
+}

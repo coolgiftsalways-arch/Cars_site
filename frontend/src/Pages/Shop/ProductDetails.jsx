@@ -1,0 +1,269 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Check, Minus, Plus, ShieldCheck, Truck } from "lucide-react";
+import ProductCard, { ProductImage } from "../../components/ProductCard";
+import Stars from "../../components/Stars";
+import { api } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
+import { useCart } from "../../context/CartContext";
+import { formatDate, rupees } from "../../utils/format";
+import "../../Style/Shop.css";
+
+function Reviews({ product }) {
+  const { user } = useAuth();
+  const [data, setData] = useState(null);
+  const [form, setForm] = useState({ rating: 0, title: "", comment: "" });
+  const [state, setState] = useState({ busy: false, message: "", error: "" });
+
+  const load = () =>
+    api(`/reviews/product/${product.id}`)
+      .then(setData)
+      .catch(() => setData({ items: [], total: 0, stars: {} }));
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => void load(), [product.id]);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!form.rating) return setState({ busy: false, message: "", error: "Please choose a star rating." });
+    setState({ busy: true, message: "", error: "" });
+    try {
+      await api(`/reviews/product/${product.id}`, { method: "POST", body: form });
+      setForm({ rating: 0, title: "", comment: "" });
+      setState({ busy: false, message: "Thanks! Your review is posted.", error: "" });
+      load();
+    } catch (error) {
+      setState({ busy: false, message: "", error: error.message });
+    }
+  };
+
+  return (
+    <section className="sf-section sf-reviews" aria-labelledby="reviews-title">
+      <div className="sf-section-head">
+        <div>
+          <span className="sf-kicker">REVIEWS</span>
+          <h2 className="sf-title" id="reviews-title">
+            {product.numReviews ? `${product.rating} / 5 from ${product.numReviews} review${product.numReviews === 1 ? "" : "s"}` : "No reviews yet"}
+          </h2>
+        </div>
+      </div>
+
+      <div className="sf-reviews-layout">
+        <div className="sf-review-list">
+          {data?.items.map((review) => (
+            <article key={review.id} className="sf-review">
+              <Stars value={review.rating} />
+              {review.title && <h3>{review.title}</h3>}
+              {review.comment && <p>{review.comment}</p>}
+              <span className="sf-muted">
+                {review.name} · {formatDate(review.createdAt)}
+                {review.verifiedPurchase && " · Verified purchase"}
+              </span>
+            </article>
+          ))}
+          {data && !data.items.length && <p className="sf-muted">Be the first to review this product.</p>}
+        </div>
+
+        <div className="sf-panel">
+          {user ? (
+            <form onSubmit={submit} className="sf-form">
+              <h3>Write a review</h3>
+              <Stars value={form.rating} size={24} onChange={(rating) => setForm({ ...form, rating })} />
+              <label>
+                Title
+                <input value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+              </label>
+              <label>
+                Your review
+                <textarea rows={4} maxLength={2000} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} />
+              </label>
+              {state.error && <p className="sf-alert">{state.error}</p>}
+              {state.message && <p className="sf-ok">{state.message}</p>}
+              <button className="sf-btn" disabled={state.busy}>
+                {state.busy ? "Posting…" : "Post review"}
+              </button>
+            </form>
+          ) : (
+            <p>
+              <Link to="/account" className="sf-link-inline">
+                Log in
+              </Link>{" "}
+              to write a review.
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function ProductDetails() {
+  const { slug } = useParams();
+  const navigate = useNavigate();
+  const { add } = useCart();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [image, setImage] = useState(0);
+  const [color, setColor] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset before a new request
+    setData(null);
+    setError("");
+    setImage(0);
+    setQuantity(1);
+    api(`/products/${encodeURIComponent(slug)}`)
+      .then((result) => {
+        setData(result);
+        setColor(result.product.colors[0] || "");
+      })
+      .catch((err) => setError(err.message));
+  }, [slug]);
+
+  if (error) {
+    return (
+      <div className="sf-page sf-empty">
+        <h1 className="sf-title">{error}</h1>
+        <Link to="/shop" className="sf-btn">
+          Back to shop
+        </Link>
+      </div>
+    );
+  }
+  if (!data) return <div className="sf-page"><div className="sf-detail sf-skeleton" style={{ minHeight: 420 }} /></div>;
+
+  const { product, related } = data;
+  const maxQuantity = Math.max(1, Math.min(10, product.stock));
+
+  const addToCart = (goToCart) => {
+    add(product, { color, quantity });
+    if (goToCart) return navigate("/cart");
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1800);
+  };
+
+  return (
+    <div className="sf-page">
+      <nav className="sf-crumbs" aria-label="Breadcrumb">
+        <Link to="/shop">Shop</Link> /{" "}
+        {product.category ? <Link to={`/shop?category=${product.category.slug}`}>{product.category.name}</Link> : product.vehicleType} / <span>{product.name}</span>
+      </nav>
+
+      <div className="sf-detail">
+        <div className="sf-gallery">
+          <div className="sf-gallery-main">
+            <ProductImage product={product} src={product.images[image]} />
+          </div>
+          {product.images.length > 1 && (
+            <div className="sf-thumbs">
+              {product.images.map((src, index) => (
+                <button key={src} type="button" className={index === image ? "active" : ""} onClick={() => setImage(index)} aria-label={`Image ${index + 1}`}>
+                  <ProductImage product={product} src={src} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="sf-info">
+          {product.brand && <span className="sf-kicker">{product.brand}</span>}
+          <h1 className="sf-title">{product.name}</h1>
+          {product.numReviews > 0 && (
+            <a href="#reviews-title" className="sf-rating-line">
+              <Stars value={product.rating} /> {product.rating} · {product.numReviews} review{product.numReviews === 1 ? "" : "s"}
+            </a>
+          )}
+          <div className="sf-price sf-price-lg">
+            {rupees(product.price)}
+            {product.compareAtPrice > 0 && <s>{rupees(product.compareAtPrice)}</s>}
+          </div>
+          {product.shortDescription && <p className="sf-lead">{product.shortDescription}</p>}
+
+          {product.colors.length > 0 && (
+            <div className="sf-option">
+              <span>Colour: {color}</span>
+              <div className="sf-chips">
+                {product.colors.map((c) => (
+                  <button key={c} type="button" className={c === color ? "active" : ""} onClick={() => setColor(c)}>
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {product.inStock ? (
+            <>
+              <div className="sf-option">
+                <span>Quantity</span>
+                <div className="sf-qty">
+                  <button type="button" onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label="Less">
+                    <Minus size={15} />
+                  </button>
+                  <span>{quantity}</span>
+                  <button type="button" onClick={() => setQuantity(Math.min(maxQuantity, quantity + 1))} aria-label="More">
+                    <Plus size={15} />
+                  </button>
+                </div>
+                {product.stock <= 5 && <small className="sf-warn">Only {product.stock} left</small>}
+              </div>
+              <div className="sf-actions">
+                <button type="button" className="sf-btn sf-btn-ghost" onClick={() => addToCart(false)}>
+                  {added ? (
+                    <>
+                      <Check size={16} /> Added
+                    </>
+                  ) : (
+                    "Add to cart"
+                  )}
+                </button>
+                <button type="button" className="sf-btn" onClick={() => addToCart(true)}>
+                  Buy now
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="sf-alert">Sold out — check back soon.</p>
+          )}
+
+          <ul className="sf-perks">
+            <li>
+              <Truck size={17} /> Delivery across India · Cash on Delivery available
+            </li>
+            <li>
+              <ShieldCheck size={17} /> Secure online payment by Razorpay (UPI, cards)
+            </li>
+          </ul>
+
+          {product.features.length > 0 && (
+            <ul className="sf-features">
+              {product.features.map((feature) => (
+                <li key={feature}>
+                  <Check size={15} /> {feature}
+                </li>
+              ))}
+            </ul>
+          )}
+          {product.description && <div className="sf-description">{product.description}</div>}
+        </div>
+      </div>
+
+      <Reviews product={product} />
+
+      {related.length > 0 && (
+        <section className="sf-section">
+          <div className="sf-section-head">
+            <h2 className="sf-title">You may also like</h2>
+          </div>
+          <div className="sf-grid">
+            {related.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

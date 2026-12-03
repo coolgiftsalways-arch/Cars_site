@@ -354,6 +354,11 @@ const statusPayload = (order) => ({
   paymentStatus: order.payment.status,
   placed: PLACED_STATUSES.includes(order.status),
   expiresAt: order.payment.linkExpiresAt || null,
+  paymentMethod: order.payment.method,
+  payNow: order.payment.method === "cod" ? order.payment.advance || 0 : order.total,
+  payOnDelivery: order.payment.method === "cod" ? order.total - (order.payment.advance || 0) : 0,
+  total: order.total,
+  paymentUrl: order.status === "awaiting_payment" ? order.payment.linkUrl || null : null,
 });
 
 // The payment screen polls every few seconds; ask Razorpay at most this often per order.
@@ -568,7 +573,7 @@ export async function adminResendEmail(req, res) {
     ? req.body.type
     : "confirmation";
   const result = await sendOrderEmail(order._id, type);
-  res.status(result.ok ? 200 : 502).json(result);
+  res.status(result.ok ? 200 : 502).json({ ...result, message: result.ok ? "Email sent." : result.error });
 }
 
 // GET /api/orders/admin/stats — dashboard numbers
