@@ -1177,6 +1177,7 @@
           height: auto;
      }
 }
+
 /* Backend wiring */
 .ag-product-image > a {
   display: contents;
@@ -1204,3 +1205,35 @@
   color: #999;
   text-align: center;
 }
+
+/* PRODUCT CARD VIDEO PREVIEWS */
+.ag-product-video {
+     display: block;
+     width: 100%;
+     height: 100%;
+     object-fit: cover;
+     background: #111510;
+     border: 0;
+     outline: 0;
+     cursor: pointer;
+}
+
+.ag-product-video::-webkit-media-controls,
+.ag-product-video::-webkit-media-controls-panel,
+.ag-product-video::-webkit-media-controls-start-playback-button {
+     display: none !important;
+     -webkit-appearance: none;
+}
+
+.ag-product-card:hover .ag-product-video {
+     transform: scale(1.05);
+}
+
+@media (max-width: 650px) {
+     .ag-product-video {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+     }
+}
+
