@@ -57,6 +57,13 @@ export function createApp() {
     ),
   );
 
+  // While MongoDB is still connecting (or has dropped), the API says so instead of hanging.
+  app.use("/api", (req, res, next) => {
+    if (isDbReady() || req.path === "/health") return next();
+    res.set("Retry-After", "10");
+    res.status(503).json({ message: "The shop is starting up. Please try again in a moment." });
+  });
+
   // Razorpay webhook needs the exact raw bytes for its signature, so it goes before express.json().
   app.post("/api/payments/razorpay/webhook", express.raw({ type: "*/*", limit: "1mb" }), razorpayWebhook);
 

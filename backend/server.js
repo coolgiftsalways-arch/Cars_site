@@ -35,6 +35,26 @@ async function ensureAdmin() {
   }
 }
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Keeps trying to reach MongoDB: 5 s, 10 s, 20 s … up to 60 s between tries.
+async function connectWithRetry(isStopping) {
+  for (let attempt = 1, delay = 5000; !isStopping(); attempt += 1, delay = Math.min(delay * 2, 60000)) {
+    try {
+      await connectDB(env.mongoUri);
+      return true;
+    } catch (error) {
+      console.error(`✖ MongoDB connection failed (try ${attempt}): ${error.message}`);
+      if (/whitelist|ip address|Could not connect to any servers/i.test(error.message)) {
+        console.error("  → MongoDB Atlas → Network Access → Add IP Address → allow this server (or 0.0.0.0/0).");
+      }
+      console.error(`  Retrying in ${delay / 1000} s…`);
+      await wait(delay);
+    }
+  }
+  return false;
+}
+
 async function main() {
   const { errors, warnings } = checkEnv();
   warnings.forEach((warning) => console.warn("⚠", warning));
@@ -43,10 +63,6 @@ async function main() {
     process.exit(1);
   }
 
-  await connectDB(env.mongoUri);
-  await ensureAdmin();
-  // Swaps the old "one review per user" index for "one review per order".
-  await Review.syncIndexes().catch((error) => console.warn("⚠ Could not update review indexes:", error.message));
   console.log(
     isCloudinaryConfigured()
       ? `Uploads → Cloudinary (${env.cloudinary.cloudName}/${env.cloudinary.folder})`
@@ -56,10 +72,23 @@ async function main() {
   if (hasFrontendBuild()) console.log("Shop → serving the React build from frontend/dist (same domain as the API)");
   else if (env.isProd) console.warn('⚠ frontend/dist not found — run "npm run build" in the project folder so this server also serves the shop.');
 
+  // Listen straight away (hosts like Hostinger restart an app that isn't listening within a
+  // few seconds), then connect to MongoDB in the background. Until it is connected the API
+  // answers "starting up" (503) and the shop pages still load.
   const server = createApp().listen(env.port, () => console.log(`Server running on http://localhost:${env.port}`));
-  const stopSweep = startPaymentSweep();
+
+  let stopSweep = () => {};
+  let stopping = false;
+  connectWithRetry(() => stopping).then(async (connected) => {
+    if (!connected) return;
+    await ensureAdmin().catch((error) => console.error("⚠ Could not check the admin account:", error.message));
+    // Swaps the old "one review per user" index for "one review per order".
+    await Review.syncIndexes().catch((error) => console.warn("⚠ Could not update review indexes:", error.message));
+    stopSweep = startPaymentSweep();
+  });
 
   const shutdown = async () => {
+    stopping = true;
     stopSweep();
     server.close();
     await backgroundIdle();
