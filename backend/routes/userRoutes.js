@@ -1,11 +1,12 @@
 import { Router } from "express";
-import { getMe, listUsers, login, register, setRole, updateMe } from "../controllers/userController.js";
+import { getMe, listUsers, login, setRole, updateMe } from "../controllers/userController.js";
 import { admin, protect } from "../middleware/authMiddleware.js";
 import { authLimiter } from "../middleware/rateLimiters.js";
 
 const router = Router();
 
-router.post("/register", authLimiter, register);
+// Customers don't have accounts (they check out as guests), so there is no public sign-up.
+// Login is for the admin panel; the admin account is created from ADMIN_EMAIL / ADMIN_PASSWORD.
 router.post("/login", authLimiter, login);
 router.get("/me", protect, getMe);
 router.patch("/me", protect, updateMe);

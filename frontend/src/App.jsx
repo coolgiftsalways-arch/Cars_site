@@ -19,7 +19,6 @@ import Checkout from "./Pages/Shop/Checkout";
 import Payment from "./Pages/Shop/Payment";
 import OrderResult from "./Pages/Shop/OrderResult";
 import TrackOrder from "./Pages/Shop/TrackOrder";
-import Account from "./Pages/Shop/Account";
 import NotFound from "./Pages/Shop/NotFound";
 
 import AdminApp from "./Admin/AdminApp";
@@ -62,7 +61,6 @@ function Storefront() {
           <Route path="/order-success" element={<OrderResult success />} />
           <Route path="/order-failed" element={<OrderResult />} />
           <Route path="/track-order" element={<TrackOrder />} />
-          <Route path="/account" element={<Account />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>

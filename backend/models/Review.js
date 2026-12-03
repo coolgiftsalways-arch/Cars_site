@@ -3,19 +3,23 @@ import mongoose from "mongoose";
 const reviewSchema = new mongoose.Schema(
   {
     product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true, index: true },
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    // Customers don't have accounts: a review is tied to the order it was bought in.
+    order: { type: mongoose.Schema.Types.ObjectId, ref: "Order" },
+    email: { type: String, trim: true, lowercase: true, default: "" },
+    // Older reviews (from when customers could log in) have a user instead.
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     name: { type: String, required: true, trim: true, maxlength: 80 },
     rating: { type: Number, required: [true, "Please choose a rating."], min: 1, max: 5 },
     title: { type: String, trim: true, maxlength: 120, default: "" },
     comment: { type: String, trim: true, maxlength: 2000, default: "" },
-    // True when the reviewer has a delivered order containing this product.
+    // True when the review came with a real order for this product.
     verifiedPurchase: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
 
-// One review per customer per product (posting again updates it).
-reviewSchema.index({ product: 1, user: 1 }, { unique: true });
+// One review per order per product (posting again with the same order updates it).
+reviewSchema.index({ product: 1, order: 1 }, { unique: true, partialFilterExpression: { order: { $type: "objectId" } } });
 
 // Keeps Product.rating / numReviews in step with the reviews.
 reviewSchema.statics.recalculate = async function recalculate(productId) {

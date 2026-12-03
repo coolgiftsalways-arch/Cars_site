@@ -1,7 +1,7 @@
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import Review from "../models/Review.js";
-import { badRequest, forbidden, notFound, paginated } from "../utils/apiResponse.js";
+import { badRequest, notFound, paginated } from "../utils/apiResponse.js";
 import { integer, isObjectId, line, pageParams, text } from "../utils/validate.js";
 
 const publicReview = (review) => ({
@@ -34,25 +34,41 @@ export async function listReviews(req, res) {
   res.json({ ...paginated(reviews.map(publicReview), { page, limit, total }), stars });
 }
 
-// POST /api/reviews/product/:productId  { rating, title?, comment? }  — posting again updates your review.
+// Orders that count as "bought" (paid or confirmed COD) — not unpaid, expired or cancelled.
+const BOUGHT = ["pending", "processing", "shipped", "out_for_delivery", "delivered"];
+
+// POST /api/reviews/product/:productId  { orderNumber, email, rating, title?, comment? }
+// No login: the order number + the email used at checkout prove the purchase.
+// Posting again with the same order updates that review.
 export async function upsertReview(req, res) {
   const product = await findProduct(req.params.productId);
   const rating = integer(req.body?.rating, { min: 1, max: 5 });
   if (rating === null) throw badRequest("Please choose a rating from 1 to 5.");
 
-  const verifiedPurchase = Boolean(
-    await Order.exists({ user: req.user._id, status: "delivered", "items.product": product._id }),
-  );
+  const orderNumber = line(req.body?.orderNumber, 20).toUpperCase().replace(/\s+/g, "");
+  const email = line(req.body?.email, 120).toLowerCase();
+  if (!orderNumber || !email) throw badRequest("Enter your order number and the email you used at checkout.");
+
+  const order = await Order.findOne({ orderNumber, "customer.email": email }).select("_id status customer items.product");
+  if (!order) throw badRequest("We couldn't find an order with that number and email.");
+  if (!order.items.some((item) => item.product?.equals(product._id))) {
+    throw badRequest("That order doesn't include this product.");
+  }
+  if (!BOUGHT.includes(order.status)) throw badRequest("You can review this once your order is confirmed.");
+
+  const { firstName = "", lastName = "" } = order.customer || {};
+  const name = [firstName.trim(), lastName.trim() ? `${lastName.trim()[0].toUpperCase()}.` : ""].filter(Boolean).join(" ") || "Customer";
 
   const review = await Review.findOneAndUpdate(
-    { product: product._id, user: req.user._id },
+    { product: product._id, order: order._id },
     {
       $set: {
-        name: req.user.name,
+        name,
+        email,
         rating,
         title: line(req.body?.title, 120),
         comment: text(req.body?.comment, 2000),
-        verifiedPurchase,
+        verifiedPurchase: true,
       },
     },
     { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
@@ -76,19 +92,18 @@ export async function adminListReviews(req, res) {
       reviews.map((review) => ({
         ...publicReview(review),
         product: review.product ? { id: review.product._id.toString(), name: review.product.name, slug: review.product.slug } : null,
-        email: review.user?.email || "",
+        email: review.email || review.user?.email || "",
       })),
       { page, limit, total },
     ),
   );
 }
 
-// DELETE /api/reviews/:id — your own review, or any review for an admin.
+// DELETE /api/reviews/:id (admin)
 export async function deleteReview(req, res) {
   if (!isObjectId(req.params.id)) throw notFound("Review not found.");
   const review = await Review.findById(req.params.id);
   if (!review) throw notFound("Review not found.");
-  if (req.user.role !== "admin" && !review.user.equals(req.user._id)) throw forbidden();
   await review.deleteOne();
   await Review.recalculate(review.product);
   res.json({ ok: true });

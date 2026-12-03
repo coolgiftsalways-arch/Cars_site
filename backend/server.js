@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { env, checkEnv, isCloudinaryConfigured } from "./config/env.js";
 import { connectDB } from "./config/db.js";
 import { createApp } from "./app.js";
+import Review from "./models/Review.js";
 import User from "./models/User.js";
 import { startPaymentSweep } from "./services/paymentSweep.js";
 import { backgroundIdle } from "./services/background.js";
@@ -44,6 +45,8 @@ async function main() {
 
   await connectDB(env.mongoUri);
   await ensureAdmin();
+  // Swaps the old "one review per user" index for "one review per order".
+  await Review.syncIndexes().catch((error) => console.warn("⚠ Could not update review indexes:", error.message));
   console.log(
     isCloudinaryConfigured()
       ? `Uploads → Cloudinary (${env.cloudinary.cloudName}/${env.cloudinary.folder})`

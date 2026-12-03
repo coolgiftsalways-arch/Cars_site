@@ -789,3 +789,36 @@ a.ad-tile:hover {
     font-size: 22px;
   }
 }
+
+/* Login: show / hide password */
+.ad-password {
+  position: relative;
+  display: block;
+}
+
+.ad-password input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.ad-password button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.ad-password button:hover,
+.ad-password button:focus-visible {
+  opacity: 1;
+}

@@ -161,7 +161,6 @@ function Footer() {
           <span className="ag-footer-heading-line" />
 
           <Link to="/track-order">Track Your Order</Link>
-          <Link to="/account">My Account</Link>
           <a href="#returns">Returns & Refunds</a>
           <a href="#shipping">Shipping Information</a>
           <a href="#faqs">FAQs</a>

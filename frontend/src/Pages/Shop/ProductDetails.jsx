@@ -4,15 +4,13 @@ import { Check, Minus, Play, Plus, ShieldCheck, Truck } from "lucide-react";
 import ProductCard, { ProductImage } from "../../components/ProductCard";
 import Stars from "../../components/Stars";
 import { api, assetUrl } from "../../api/client";
-import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
 import { formatDate, rupees } from "../../utils/format";
 import "../../Style/Shop.css";
 
 function Reviews({ product }) {
-  const { user } = useAuth();
   const [data, setData] = useState(null);
-  const [form, setForm] = useState({ rating: 0, title: "", comment: "" });
+  const [form, setForm] = useState({ orderNumber: "", email: "", rating: 0, title: "", comment: "" });
   const [state, setState] = useState({ busy: false, message: "", error: "" });
 
   const load = () =>
@@ -29,7 +27,7 @@ function Reviews({ product }) {
     setState({ busy: true, message: "", error: "" });
     try {
       await api(`/reviews/product/${product.id}`, { method: "POST", body: form });
-      setForm({ rating: 0, title: "", comment: "" });
+      setForm({ ...form, rating: 0, title: "", comment: "" }); // keep order number + email for the next product
       setState({ busy: false, message: "Thanks! Your review is posted.", error: "" });
       load();
     } catch (error) {
@@ -65,32 +63,44 @@ function Reviews({ product }) {
         </div>
 
         <div className="sf-panel">
-          {user ? (
-            <form onSubmit={submit} className="sf-form">
-              <h3>Write a review</h3>
-              <Stars value={form.rating} size={24} onChange={(rating) => setForm({ ...form, rating })} />
-              <label>
-                Title
-                <input value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-              </label>
-              <label>
-                Your review
-                <textarea rows={4} maxLength={2000} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} />
-              </label>
-              {state.error && <p className="sf-alert">{state.error}</p>}
-              {state.message && <p className="sf-ok">{state.message}</p>}
-              <button className="sf-btn" disabled={state.busy}>
-                {state.busy ? "Posting…" : "Post review"}
-              </button>
-            </form>
-          ) : (
-            <p>
-              <Link to="/account" className="sf-link-inline">
-                Log in
-              </Link>{" "}
-              to write a review.
-            </p>
-          )}
+          <form onSubmit={submit} className="sf-form">
+            <h3>Write a review</h3>
+            <p className="sf-muted">Bought this? Use your order number and the email from checkout. No account needed.</p>
+            <label>
+              Order number
+              <input
+                required
+                placeholder="AGT-XXXXXXXX"
+                value={form.orderNumber}
+                maxLength={20}
+                onChange={(e) => setForm({ ...form, orderNumber: e.target.value })}
+              />
+            </label>
+            <label>
+              Email
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </label>
+            <Stars value={form.rating} size={24} onChange={(rating) => setForm({ ...form, rating })} />
+            <label>
+              Title
+              <input value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            </label>
+            <label>
+              Your review
+              <textarea rows={4} maxLength={2000} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} />
+            </label>
+            {state.error && <p className="sf-alert">{state.error}</p>}
+            {state.message && <p className="sf-ok">{state.message}</p>}
+            <button className="sf-btn" disabled={state.busy}>
+              {state.busy ? "Posting…" : "Post review"}
+            </button>
+          </form>
         </div>
       </div>
     </section>

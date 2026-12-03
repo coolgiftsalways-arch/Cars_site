@@ -17,7 +17,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signIn = useCallback(async (mode, details) => {
-    const data = await api(mode === "register" ? "/users/register" : "/users/login", { method: "POST", body: details });
+    const data = await api("/users/login", { method: "POST", body: details });
     setToken(data.token);
     setUser(data.user);
     return data.user;

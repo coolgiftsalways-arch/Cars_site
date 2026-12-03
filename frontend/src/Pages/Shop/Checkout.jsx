@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Banknote, Smartphone } from "lucide-react";
 import { api } from "../../api/client";
-import { useAuth } from "../../context/AuthContext";
 import { useCart } from "../../context/CartContext";
 import { randomKey, rupees } from "../../utils/format";
 import { Summary } from "./Cart";
@@ -23,7 +22,6 @@ const EMPTY = { firstName: "", lastName: "", email: "", phone: "", line1: "", li
 
 export default function Checkout() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { items, clear } = useCart();
   const { quote, error: quoteError, loading } = useQuote();
   const [config, setConfig] = useState(null);
@@ -37,24 +35,6 @@ export default function Checkout() {
   useEffect(() => {
     api("/payments/config").then(setConfig).catch(() => setConfig(null));
   }, []);
-
-  // Fill in what we know about a signed-in customer.
-  useEffect(() => {
-    if (!user) return;
-    const [firstName, ...rest] = user.name.split(" ");
-    const address = user.addresses?.find((a) => a.isDefault) || user.addresses?.[0];
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- prefill once the account has loaded
-    setForm((current) => ({
-      ...current,
-      firstName: current.firstName || firstName,
-      lastName: current.lastName || rest.join(" "),
-      email: current.email || user.email,
-      phone: current.phone || user.phone || "",
-      ...(address && !current.line1
-        ? { line1: address.line1, line2: address.line2, city: address.city, state: address.state, pincode: address.pincode }
-        : {}),
-    }));
-  }, [user]);
 
   // Until the shopper picks one, default to the first available method (online first).
   const method =
