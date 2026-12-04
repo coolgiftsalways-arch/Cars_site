@@ -8,6 +8,7 @@ import { useCart } from "../../context/CartContext";
 import { formatDate, rupees } from "../../utils/format";
 import "../../Style/Shop.css";
 import UpiPrice from "../../components/UpiPrice";
+import { trackViewContent } from "../../utils/metaPixel";
 
 function Reviews({ product }) {
   const [data, setData] = useState(null);

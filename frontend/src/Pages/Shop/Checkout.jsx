@@ -4,6 +4,7 @@ import { Banknote, Smartphone } from "lucide-react";
 import { api } from "../../api/client";
 import { useCart } from "../../context/CartContext";
 import { randomKey, rupees } from "../../utils/format";
+import { trackInitiateCheckout } from "../../utils/metaPixel";
 import { CouponBox, Summary } from "./Cart";
 import useQuote from "./useQuote";
 import "../../Style/Shop.css";

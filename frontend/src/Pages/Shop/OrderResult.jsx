@@ -5,6 +5,7 @@ import { api } from "../../api/client";
 import { useCart } from "../../context/CartContext";
 import { formatDate, rupees } from "../../utils/format";
 import { OrderDetails } from "./TrackOrder";
+import { trackPurchase } from "../../utils/metaPixel";
 import "../../Style/Shop.css";
 
 export default function OrderResult({ success = false }) {

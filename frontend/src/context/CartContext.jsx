@@ -1,6 +1,7 @@
 // The cart lives in the browser (localStorage). It only stores what was
 // chosen — prices and stock always come from the backend (/api/orders/quote).
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { trackAddToCart } from "../utils/metaPixel";
 
 const CART_KEY = "ag_cart";
 const COUPON_KEY = "ag_coupon";
@@ -46,6 +47,7 @@ export function CartProvider({ children }) {
 
   const add = useCallback((product, { color = "", quantity = 1 } = {}) => {
     const key = `${product.id}:${color}`;
+    trackAddToCart(product, quantity); // Meta Pixel: AddToCart
     setItems((current) => {
       const existing = current.find((item) => item.key === key);
       if (existing) return current.map((item) => (item.key === key ? { ...item, quantity: item.quantity + quantity } : item));
