@@ -13,6 +13,7 @@ import { customerOrderEmail, newOrderAlert, sendMail } from "./emailService.js";
 import { runInBackground } from "./background.js";
 import { countCouponUse } from "./couponService.js";
 import * as shipway from "./shipway.js";
+import * as shiprocket from "./shiprocket.js";
 
 // ---------- stock ----------
 
@@ -252,6 +253,14 @@ export async function changeOrderStatus(order, nextStatus, { reason = "", notify
         ship.providerStatus = "CANCELLED";
       } catch (error) {
         ship.lastError = `Couldn't cancel in Shipway: ${error.message}`;
+      }
+    }
+    if (ship?.provider === "shiprocket" && ship.pushedAt && !ship.testMode && shiprocket.isConfigured()) {
+      try {
+        await shiprocket.cancel({ awb: ship.awb, srOrderId: ship.srOrderId });
+        ship.providerStatus = "CANCELLED";
+      } catch (error) {
+        ship.lastError = `Couldn't cancel in Shiprocket: ${error.message}`;
       }
     }
     if (order.stockReserved) {

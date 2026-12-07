@@ -1,163 +1,14 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Check, Copy, MapPin, MessageCircle, Pencil } from "lucide-react";
 import { api, assetUrl } from "../api/client";
-import useStoreConfig from "../hooks/useStoreConfig";
 import { PageHead, StatusPill } from "./shared";
-import ShipwaySection from "./ShipwaySection";
+import AddressCard from "./AddressCard";
+import CourierSections from "./CourierSections";
+import { courierLabel } from "./couriers";
 import { useApi } from "./useApi";
 import { STATUS_LABELS, formatDate, rupees } from "../utils/format";
 
 const NEXT_STATUSES = ["pending", "processing", "shipped", "out_for_delivery", "delivered", "cancelled"];
-
-// The full delivery address as lines (name, street, area, city…, phone).
-const addressLines = (order) => {
-  const a = order.shippingAddress || {};
-  return [
-    `${order.customer.firstName} ${order.customer.lastName}`.trim(),
-    a.line1,
-    a.line2,
-    `${a.city}, ${a.state} – ${a.pincode}`,
-    `Phone: ${order.customer.phone}`,
-  ].filter(Boolean);
-};
-
-// WhatsApp the customer to confirm the order and address (cuts returned COD parcels).
-function confirmLink(order, storeName) {
-  const a = order.shippingAddress;
-  const items = order.items.map((item) => `${item.name}${item.quantity > 1 ? ` x${item.quantity}` : ""}`).join(", ");
-  const pay = order.payment.method === "cod" ? `₹${order.total} Cash on Delivery` : `₹${order.total} (paid online)`;
-  const text = [
-    `Hi ${order.customer.firstName}, this is ${storeName}.`,
-    `Please confirm your order ${order.orderNumber}:`,
-    `• ${items}`,
-    `• ${pay}`,
-    `• Delivery to: ${[a.line1, a.line2, a.city, a.state].filter(Boolean).join(", ")} – ${a.pincode}`,
-    "",
-    "Reply YES to confirm, or send the correct full address (house no., street, area, landmark).",
-  ].join("\n");
-  return `https://wa.me/91${order.customer.phone}?text=${encodeURIComponent(text)}`;
-}
-
-function AddressCard({ order, busy, onSave }) {
-  const config = useStoreConfig();
-  const [editing, setEditing] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [form, setForm] = useState(null);
-  const a = order.shippingAddress;
-  const ship = order.shipping || {};
-  const locked = ship.provider === "shipway" && ship.awb && !ship.testMode && order.status !== "cancelled";
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(addressLines(order).join("\n"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      window.prompt("Copy the address:", addressLines(order).join(", "));
-    }
-  };
-
-  const start = () => {
-    setForm({ ...a, phone: order.customer.phone });
-    setEditing(true);
-  };
-  const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
-  const save = async () => {
-    const { phone, ...address } = form;
-    if (await onSave({ address, phone })) setEditing(false);
-  };
-
-  return (
-    <>
-      <h3>
-        <MapPin size={15} /> Ship to
-      </h3>
-      {!editing ? (
-        <>
-          <p className="ad-address ad-address-full">
-            <strong>
-              {order.customer.firstName} {order.customer.lastName}
-            </strong>
-            <br />
-            {a.line1}
-            {a.line2 && (
-              <>
-                <br />
-                {a.line2}
-              </>
-            )}
-            <br />
-            {a.city}, {a.state}
-            <br />
-            PIN <strong>{a.pincode}</strong>
-            <br />
-            Phone {order.customer.phone}
-          </p>
-          <div className="ad-row">
-            <button type="button" className="ad-btn ad-btn-ghost ad-btn-sm" onClick={copy}>
-              {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copied" : "Copy address"}
-            </button>
-            <a className="ad-btn ad-btn-ghost ad-btn-sm" href={confirmLink(order, config?.storeName || "AutoGadgete")} target="_blank" rel="noreferrer">
-              <MessageCircle size={14} /> Confirm on WhatsApp
-            </a>
-            {!locked && (
-              <button type="button" className="ad-btn ad-btn-ghost ad-btn-sm" onClick={start}>
-                <Pencil size={14} /> Edit
-              </button>
-            )}
-          </div>
-          {locked && <p className="ad-muted ad-small">Booked with a courier — change the address in the Shipway panel.</p>}
-        </>
-      ) : (
-        <div className="ad-form">
-          <label>
-            Address (house no., street)
-            <input value={form.line1} onChange={set("line1")} />
-          </label>
-          <label>
-            Area / landmark
-            <input value={form.line2} onChange={set("line2")} />
-          </label>
-          <div className="ad-row-2">
-            <label>
-              City
-              <input value={form.city} onChange={set("city")} />
-            </label>
-            <label>
-              PIN code
-              <input value={form.pincode} inputMode="numeric" maxLength={6} onChange={set("pincode")} />
-            </label>
-          </div>
-          <div className="ad-row-2">
-            <label>
-              State
-              <select value={form.state} onChange={set("state")}>
-                {(config?.states?.length ? config.states : [form.state]).map((state) => (
-                  <option key={state} value={state}>
-                    {state}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Mobile
-              <input value={form.phone} inputMode="numeric" maxLength={10} onChange={set("phone")} />
-            </label>
-          </div>
-          <div className="ad-row">
-            <button type="button" className="ad-btn" disabled={busy} onClick={save}>
-              {busy ? "Saving…" : "Save address"}
-            </button>
-            <button type="button" className="ad-btn ad-btn-ghost" disabled={busy} onClick={() => setEditing(false)}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
 
 export default function OrderDetail() {
   const { id } = useParams();
@@ -181,7 +32,7 @@ function OrderEditor({ initial }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState({ ok: "", error: "" });
 
-  // A fresh copy of the order from the server (after saving, or from the Shipway buttons).
+  // A fresh copy of the order from the server (after saving, or from the Shipway / Shiprocket buttons).
   const apply = (updated) => {
     setOrder((previous) => ({ ...updated, parcel: updated.parcel ?? previous.parcel }));
     setStatus(updated.status);
@@ -217,7 +68,8 @@ function OrderEditor({ initial }) {
     );
 
   const placed = NEXT_STATUSES.includes(order.status);
-  const shipwayAwb = order.shipping?.provider === "shipway" && order.shipping.awb && !order.shipping.testMode;
+  // Tracking number made by Shipway / Shiprocket (can't be typed over here).
+  const shipwayAwb = Boolean(courierLabel(order.shipping?.provider) && order.shipping.awb && !order.shipping.testMode);
   const advance = order.payment.method === "cod" && order.payment.advancePaidAt ? order.payment.advance : 0;
 
   return (
@@ -383,7 +235,7 @@ function OrderEditor({ initial }) {
             </p>
           </section>
 
-          {placed && <ShipwaySection order={order} onUpdated={apply} />}
+          {placed && <CourierSections order={order} onUpdated={apply} />}
 
           {placed ? (
             <section className="ad-card ad-form">
@@ -404,7 +256,7 @@ function OrderEditor({ initial }) {
                   <input value={reason} onChange={(e) => setReason(e.target.value)} />
                 </label>
               )}
-              {!shipwayAwb && <p className="ad-muted ad-small">Shipping without Shipway? Type the courier and tracking number here.</p>}
+              {!shipwayAwb && <p className="ad-muted ad-small">Shipping without Shipway / Shiprocket? Type the courier and tracking number here.</p>}
               <label>
                 Courier
                 <input value={shipping.courier} placeholder="e.g. Delhivery" onChange={(e) => setShipping({ ...shipping, courier: e.target.value })} />
@@ -414,7 +266,7 @@ function OrderEditor({ initial }) {
                 <input
                   value={shipping.awb}
                   disabled={Boolean(shipwayAwb)}
-                  title={shipwayAwb ? "Made by Shipway" : undefined}
+                  title={shipwayAwb ? `Made by ${courierLabel(order.shipping.provider)}` : undefined}
                   onChange={(e) => setShipping({ ...shipping, awb: e.target.value })}
                 />
               </label>

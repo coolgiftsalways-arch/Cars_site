@@ -61,3 +61,17 @@ After a `git push`, use **Deployments → Settings and redeploy** (or auto-deplo
    - **Send to Shipway** adds the order to Shipway (no charge). Book the courier in Shipway; the AWB shows up here by itself or with **Check now**.
    - **Or book the courier from here** shows couriers with prices and books courier + label + pickup (charges your Shipway wallet).
    - Cancelling the order here cancels it in Shipway too.
+
+## Shiprocket (couriers + tracking)
+
+Works the same way as Shipway — each order goes to **one** of them.
+
+1. In Shiprocket: Settings → API → Configure → **Create an API user** (use a different email from your
+   Shiprocket login). Make sure a pickup address is set as primary (Settings → Pickup Addresses).
+2. Add to the environment variables: `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD` (the API user), and optionally
+   `SHIPROCKET_MODE` (`mock` / `create_only` / `live`) and `SHIPROCKET_PICKUP_LOCATION` (pickup address nickname).
+3. Optional live tracking push: set `SHIPROCKET_WEBHOOK_TOKEN` to a long random text, then in Shiprocket →
+   Settings → API → Webhooks set URL `https://autogadgetsshop.in/api/delivery/courier-updates` and that text as the Token.
+   Without it the server still checks Shiprocket every 3 hours.
+4. Redeploy. In Admin → Orders, click the **eye icon** (or open the order) → **Send to Shiprocket** or
+   **Or book the courier from here**.

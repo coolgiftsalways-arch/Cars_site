@@ -30,6 +30,8 @@ import {
   syncPayment,
 } from "../services/orderService.js";
 import * as shipway from "../services/shipway.js";
+import * as shiprocket from "../services/shiprocket.js";
+import { syncFromShiprocket } from "../services/shiprocketShipping.js";
 import { parcelFor } from "../services/parcel.js";
 import { catchUpFromScans, refreshTracking, syncFromShipway } from "../services/shippingService.js";
 
@@ -547,17 +549,18 @@ const isStale = (ship) => !ship.syncedAt || Date.now() - new Date(ship.syncedAt)
 // Errors only go to the log: the page still shows what we already know.
 async function freshFromShipway(order) {
   const ship = order.shipping || {};
-  if (ship.provider !== "shipway" || ship.testMode || !shipway.isConfigured()) return order;
+  const ready = (ship.provider === "shipway" && shipway.isConfigured()) || (ship.provider === "shiprocket" && shiprocket.isConfigured());
+  if (!ready || ship.testMode) return order;
   try {
     // Courier booked in the Shipway dashboard but the AWB not picked up yet.
     if (["pending", "processing"].includes(order.status) && ship.pushedAt && !ship.awb && isStale(ship)) {
-      order = (await syncFromShipway(order)).order;
+      order = (ship.provider === "shiprocket" ? await syncFromShiprocket(order) : await syncFromShipway(order)).order;
     }
     const onTheWay = ["processing", "shipped", "out_for_delivery"].includes(order.status);
     if (onTheWay && order.shipping.awb && isStale(order.shipping)) order = await refreshTracking(order);
     else if (onTheWay && order.shipping.events?.length) order = await catchUpFromScans(order);
   } catch (error) {
-    console.warn(`Shipway update failed for ${order.orderNumber}: ${error.message}`);
+    console.warn(`${ship.provider} update failed for ${order.orderNumber}: ${error.message}`);
   }
   return order;
 }
@@ -623,14 +626,16 @@ async function adminView(order) {
   return { ...order.toObject(), parcel: await parcelFor(order) };
 }
 
+const courierName = (ship) => (ship?.provider === "shiprocket" ? "Shiprocket" : "Shipway");
 const shipwayBooked = (order) =>
-  order.shipping?.provider === "shipway" && order.shipping.awb && !order.shipping.testMode && order.status !== "cancelled";
+  ["shipway", "shiprocket"].includes(order.shipping?.provider) && order.shipping.awb && !order.shipping.testMode && order.status !== "cancelled";
 
 // Fix the delivery address / phone before shipping (typos are common with COD orders).
 function applyContact(order, rawAddress, rawPhone) {
   if (rawAddress === undefined && rawPhone === undefined) return false;
   if (shipwayBooked(order)) {
-    throw conflict("This order is already booked with a courier in Shipway. Change the address in the Shipway panel instead.");
+    const name = courierName(order.shipping);
+    throw conflict(`This order is already booked with a courier in ${name}. Change the address in the ${name} panel instead.`);
   }
   if (rawAddress && typeof rawAddress === "object") {
     const next = cleanAddress(rawAddress);
@@ -660,8 +665,8 @@ export async function adminUpdateOrder(req, res) {
   const manual = ["courier", "awb", "trackingUrl"].some((key) => body[key] !== undefined);
   if (manual) {
     const awb = body.awb !== undefined ? line(body.awb, 80) : ship.awb;
-    if (ship.provider === "shipway" && ship.awb && !ship.testMode && awb !== ship.awb) {
-      throw conflict(`This tracking number was made by Shipway (${ship.awb}). Cancel the order to cancel the shipment instead of changing it here.`);
+    if (["shipway", "shiprocket"].includes(ship.provider) && ship.awb && !ship.testMode && awb !== ship.awb) {
+      throw conflict(`This tracking number was made by ${courierName(ship)} (${ship.awb}). Cancel the order to cancel the shipment instead of changing it here.`);
     }
     if (body.courier !== undefined) ship.courier = line(body.courier, 80);
     if (body.trackingUrl !== undefined) ship.trackingUrl = line(body.trackingUrl, 500);

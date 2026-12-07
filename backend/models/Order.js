@@ -111,10 +111,14 @@ const orderSchema = new mongoose.Schema(
       estimatedDelivery: Date,
 
       // Shipway (filled in by the Shipway buttons in Admin → Orders)
-      provider: String, // "shipway"
+      provider: String, // "shipway" or "shiprocket"
       shipwayOrderId: String, // order number in Shipway if different (AGT-XXXXXXXX-R1 after a resend)
-      carrierId: String, // Shipway courier id
-      pushedAt: Date, // when the order was sent to Shipway
+      // Shiprocket (filled in by the Shiprocket buttons in Admin → Orders)
+      shiprocketOrderNo: String, // order number in Shiprocket if different (AGT-XXXXXXXX-R1 after a resend)
+      srOrderId: String, // Shiprocket's own order id
+      srShipmentId: String, // Shiprocket shipment id (needed to book the courier)
+      carrierId: String, // Shipway / Shiprocket courier id
+      pushedAt: Date, // when the order was sent to Shipway / Shiprocket
       manifestId: String,
       labelUrl: String,
       pickupDate: String,
@@ -151,5 +155,6 @@ const orderSchema = new mongoose.Schema(
 
 orderSchema.index({ "shipping.awb": 1 });
 orderSchema.index({ "shipping.shipwayOrderId": 1 }, { sparse: true });
+orderSchema.index({ "shipping.srOrderId": 1 }, { sparse: true });
 
 export default mongoose.model("Order", orderSchema);

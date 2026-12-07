@@ -114,6 +114,23 @@ export const env = {
     boxHeightCm: int("SHIPWAY_BOX_HEIGHT_CM", 10),
   },
 
+  // Shiprocket — log in with an API user (Shiprocket → Settings → API → Create an API user).
+  // The parcel defaults are shared with Shipway (SHIPWAY_ITEM_WEIGHT_KG, SHIPWAY_BOX_*).
+  shiprocket: {
+    email: str("SHIPROCKET_EMAIL"),
+    password: process.env.SHIPROCKET_PASSWORD ? String(process.env.SHIPROCKET_PASSWORD).trim() : "",
+    // live = real courier booking (charges your Shiprocket wallet)
+    // create_only = only adds the order in Shiprocket (no courier, no charge)
+    // mock = never calls Shiprocket; fake test data for trying the admin panel
+    mode: ["mock", "create_only"].includes(str("SHIPROCKET_MODE").toLowerCase())
+      ? str("SHIPROCKET_MODE").toLowerCase()
+      : "live",
+    pickupLocation: str("SHIPROCKET_PICKUP_LOCATION"), // blank = your primary pickup address
+    channelId: str("SHIPROCKET_CHANNEL_ID"), // blank = Shiprocket's "Custom" channel
+    courierId: str("SHIPROCKET_COURIER_ID"), // blank = Shiprocket's choice
+    webhookToken: str("SHIPROCKET_WEBHOOK_TOKEN"),
+  },
+
   store: {
     name: str("STORE_NAME", "AutoGadgete"),
     supportEmail: str("SUPPORT_EMAIL"),
@@ -175,6 +192,9 @@ export function checkEnv() {
 
   if (Boolean(env.shipway.email) !== Boolean(env.shipway.licenseKey)) {
     warnings.push("Shipway is half set up — fill in both SHIPWAY_EMAIL and SHIPWAY_LICENSE_KEY.");
+  }
+  if (Boolean(env.shiprocket.email) !== Boolean(env.shiprocket.password)) {
+    warnings.push("Shiprocket is half set up — fill in both SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD.");
   }
 
   if (!env.razorpay.keyId && !env.store.codEnabled) {

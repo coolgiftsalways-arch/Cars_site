@@ -1,9 +1,10 @@
-// Admin → order → Shipway: send the order to Shipway, book a courier (AWB + label + pickup),
-// pick up a courier booked in the Shipway dashboard, and refresh tracking.
+// Admin → order → Shipway / Shiprocket: send the order to the courier service, book a courier
+// (AWB + label + pickup), pick up a courier booked in their dashboard, and refresh tracking.
 // Works the same way as the GADGETÉ (coolgadgets) store.
 import { useCallback, useEffect, useState } from "react";
 import { ExternalLink, Printer, RefreshCw, Send, Truck } from "lucide-react";
 import { api } from "../api/client";
+import { COURIER_SERVICES } from "./couriers";
 
 const PARCEL_FIELDS = [
   ["weightKg", "Weight (kg)", "0.01"],
@@ -21,20 +22,30 @@ const parcelFrom = (p = {}) => ({
 
 const priceText = (c) => (c.charge ? ` — ₹${c.charge}${c.rtoCharge ? ` (RTO ₹${c.rtoCharge})` : ""}` : "");
 
-export default function ShipwaySection({ order, onUpdated }) {
+// A section for each courier service — or, once the order is with one of them, only that one.
+export default function CourierSections({ order, onUpdated }) {
+  const ship = order.shipping || {};
+  const active =
+    COURIER_SERVICES.some((s) => s.key === ship.provider) && (ship.pushedAt || ship.awb) && ship.testMode !== "mock" ? ship.provider : null;
+  return COURIER_SERVICES.filter((s) => !active || s.key === active).map((service) => (
+    <CourierSection key={service.key} order={order} onUpdated={onUpdated} provider={service} />
+  ));
+}
+
+function CourierSection({ order, onUpdated, provider: P }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
 
   const ship = order.shipping || {};
   const shippable = ["pending", "processing", "shipped"].includes(order.status);
-  const isShipway = ship.provider === "shipway";
-  const otherAwb = Boolean(ship.awb && !isShipway);
-  const sent = Boolean(isShipway && ship.pushedAt && ship.testMode !== "mock");
+  const isMine = ship.provider === P.key;
+  const otherAwb = Boolean(ship.awb && !isMine);
+  const sent = Boolean(isMine && ship.pushedAt && ship.testMode !== "mock");
   const canSend = shippable && !otherAwb && !ship.awb && !sent;
   const waitingForCourier = sent && !ship.awb && shippable;
   // Booked from here but the manifest / pickup step failed: offer to finish it.
-  const unfinished = Boolean(isShipway && ship.awb && !ship.pickupDate && ship.labelUrl && ship.lastError && shippable);
+  const unfinished = Boolean(isMine && ship.awb && !ship.pickupDate && ship.labelUrl && ship.lastError && shippable);
 
   // Parcel (weight + box) — from the order or the store defaults, editable here.
   const savedParcel = order.parcel || {};
@@ -54,7 +65,7 @@ export default function ShipwaySection({ order, onUpdated }) {
   );
   const parcelLine = `${parcel.weightKg} kg · ${parcel.lengthCm}×${parcel.breadthCm}×${parcel.heightCm} cm`;
 
-  // Optional: book the courier from here instead of the Shipway dashboard.
+  // Optional: book the courier from here instead of the courier service's dashboard.
   const [showBooking, setShowBooking] = useState(false);
   const [courierInfo, setCourierInfo] = useState(null);
   const [courierError, setCourierError] = useState("");
@@ -88,35 +99,35 @@ export default function ShipwaySection({ order, onUpdated }) {
     if (needParcel()) return;
     if (
       !window.confirm(
-        `Send this order to Shipway?\n\nParcel: ${parcelLine}\n\nIt is only ADDED to your Shipway account — no courier is booked, nothing is charged and no pickup is scheduled. You book the courier in Shipway (or below).`,
+        `Send this order to ${P.name}?\n\nParcel: ${parcelLine}\n\nIt is only ADDED to your ${P.name} account — no courier is booked, nothing is charged and no pickup is scheduled. You book the courier in ${P.name} (or below).`,
       )
     )
       return;
-    call("send", "send", { parcel: parcelBody() });
+    call("send", `${P.base}send`, { parcel: parcelBody() });
   };
 
   const sendAgain = async () => {
     if (needParcel()) return;
     if (
       !window.confirm(
-        `Send this order to Shipway again?\n\nParcel: ${parcelLine}\n\nOnly do this if you cancelled or deleted it in Shipway — otherwise it may appear there twice.`,
+        `Send this order to ${P.name} again?\n\nParcel: ${parcelLine}\n\nOnly do this if you cancelled or deleted it in ${P.name} — otherwise it may appear there twice.`,
       )
     )
       return;
-    const result = await call("send", "send", { resend: true, parcel: parcelBody() });
+    const result = await call("send", `${P.base}send`, { resend: true, parcel: parcelBody() });
     if (result) {
       setResending(false);
-      setNote("Sent to Shipway again.");
+      setNote(`Sent to ${P.name} again.`);
     }
   };
 
   const sync = async (silent = false) => {
-    const result = await call("sync", "sync");
-    if (result?.removed) setNote("This order was cancelled or deleted in Shipway — you can send it again.");
-    else if (result && !silent) setNote(result.linked ? "Tracking number found and linked." : "No courier booked in Shipway yet.");
+    const result = await call("sync", `${P.base}sync`);
+    if (result?.removed) setNote(`This order was cancelled or deleted in ${P.name} — you can send it again.`);
+    else if (result && !silent) setNote(result.linked ? "Tracking number found and linked." : `No courier booked in ${P.name} yet.`);
   };
 
-  // Opening an order that's waiting in Shipway checks whether a courier was booked there.
+  // Opening an order that's waiting in the courier service checks whether a courier was booked there.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one quiet check when the order opens
     if (waitingForCourier) sync(true);
@@ -129,7 +140,7 @@ export default function ShipwaySection({ order, onUpdated }) {
     try {
       const p = parcelBody();
       const query = p ? `?${new URLSearchParams(Object.entries(p).map(([k, v]) => [k, String(v)]))}` : "";
-      const result = await api(`/orders/admin/${order._id}/couriers${query}`);
+      const result = await api(`/orders/admin/${order._id}/${P.base}couriers${query}`);
       setCourierInfo(result);
       setCarrierId(result.couriers?.[0]?.id || "auto");
     } catch (err) {
@@ -137,16 +148,16 @@ export default function ShipwaySection({ order, onUpdated }) {
     } finally {
       setLoadingCouriers(false);
     }
-  }, [order._id, parcelBody]);
+  }, [order._id, P.base, parcelBody]);
 
   const live = courierInfo?.mode === "live";
   const picked = courierInfo?.couriers?.find((c) => c.id === carrierId);
 
   const book = () => {
     if (needParcel()) return;
-    const courierLine = picked ? `\nCourier: ${picked.name}${priceText(picked)}` : "\nCourier: Shipway recommended";
-    if (!window.confirm(`Book the courier from here?${courierLine}\nParcel: ${parcelLine}\n\nThis charges your Shipway wallet, makes the label and schedules a pickup.`)) return;
-    call("ship", "ship", { carrierId: live ? carrierId : "", parcel: parcelBody() });
+    const courierLine = picked ? `\nCourier: ${picked.name}${priceText(picked)}` : `\nCourier: ${P.name} recommended`;
+    if (!window.confirm(`Book the courier from here?${courierLine}\nParcel: ${parcelLine}\n\nThis charges your ${P.name} wallet, makes the label and schedules a pickup.`)) return;
+    call("ship", `${P.base}ship`, { carrierId: live ? carrierId : "", parcel: parcelBody() });
   };
 
   const row = (label, value) =>
@@ -160,34 +171,34 @@ export default function ShipwaySection({ order, onUpdated }) {
   return (
     <section className="ad-card ad-ship">
       <h2>
-        <Truck size={18} /> Shipway
+        <Truck size={18} /> {P.name}
       </h2>
 
-      {isShipway && ship.testMode && (
+      {isMine && ship.testMode && (
         <p className="ad-ship-test">
-          {ship.testMode === "mock" ? "TEST — nothing was sent to Shipway (SHIPWAY_MODE=mock)." : "TEST — added in Shipway only (SHIPWAY_MODE=create_only)."}
+          {ship.testMode === "mock" ? `TEST — nothing was sent to ${P.name} (${P.modeVar}=mock).` : `TEST — added in ${P.name} only (${P.modeVar}=create_only).`}
         </p>
       )}
-      {otherAwb && <p className="ad-muted">This order has a tracking number ({ship.awb}) that wasn't made by Shipway.</p>}
+      {otherAwb && <p className="ad-muted">This order has a tracking number ({ship.awb}) that wasn't made by {P.name}.</p>}
       {!otherAwb && !sent && !ship.awb && (
         <p className="ad-muted">
-          {shippable ? "Not sent to Shipway yet." : "Only Pending, Processing or Shipped orders can be sent to Shipway."}
+          {shippable ? `Not sent to ${P.name} yet.` : `Only Pending, Processing or Shipped orders can be sent to ${P.name}.`}
         </p>
       )}
 
       {waitingForCourier && (
         <div className="ad-ship-waiting">
-          <strong>✓ In your Shipway account</strong>
-          {ship.shipwayOrderId && (
+          <strong>✓ In your {P.name} account</strong>
+          {ship[P.orderNoField] && (
             <span>
-              Shipway order no.: <b>{ship.shipwayOrderId}</b>
+              {P.name} order no.: <b>{ship[P.orderNoField]}</b>
             </span>
           )}
-          <span>Book the courier in the Shipway dashboard (New Orders). The tracking number appears here by itself — or click Check now.</span>
+          <span>Book the courier in {P.where}. The tracking number appears here by itself — or click Check now.</span>
         </div>
       )}
 
-      {isShipway && (ship.awb || ship.providerStatus) && (
+      {isMine && (ship.awb || ship.providerStatus) && (
         <dl className="ad-dl">
           {row("Status", ship.providerStatus)}
           {row("Courier", ship.courier)}
@@ -235,13 +246,13 @@ export default function ShipwaySection({ order, onUpdated }) {
       <div className="ad-row">
         {canSend && (
           <button type="button" className="ad-btn" disabled={Boolean(busy)} onClick={send}>
-            <Send size={15} /> {busy === "send" ? "Sending…" : "Send to Shipway"}
+            <Send size={15} /> {busy === "send" ? "Sending…" : `Send to ${P.name}`}
           </button>
         )}
         {waitingForCourier && (
           <>
-            <a className="ad-btn ad-btn-ghost" href="https://app.shipway.com/" target="_blank" rel="noreferrer">
-              <ExternalLink size={15} /> Open Shipway
+            <a className="ad-btn ad-btn-ghost" href={P.dashboard} target="_blank" rel="noreferrer">
+              <ExternalLink size={15} /> Open {P.name}
             </a>
             <button type="button" className="ad-btn" disabled={Boolean(busy)} onClick={() => sync(false)}>
               {busy === "sync" ? "Checking…" : "Check now"}
@@ -263,11 +274,11 @@ export default function ShipwaySection({ order, onUpdated }) {
           </>
         )}
         {unfinished && (
-          <button type="button" className="ad-btn" disabled={Boolean(busy)} onClick={() => call("ship", "ship", {})}>
+          <button type="button" className="ad-btn" disabled={Boolean(busy)} onClick={() => call("ship", `${P.base}ship`, {})}>
             {busy === "ship" ? "Retrying…" : "Finish pickup"}
           </button>
         )}
-        {ship.awb && isShipway && ship.testMode !== "mock" && (
+        {ship.awb && isMine && ship.testMode !== "mock" && (
           <button type="button" className="ad-btn ad-btn-ghost" disabled={Boolean(busy)} onClick={() => call("track", "tracking")}>
             <RefreshCw size={15} /> {busy === "track" ? "Refreshing…" : "Refresh tracking"}
           </button>
@@ -284,7 +295,7 @@ export default function ShipwaySection({ order, onUpdated }) {
         )}
       </div>
 
-      {/* Optional: book the courier from the admin panel instead of the Shipway dashboard */}
+      {/* Optional: book the courier from the admin panel instead of the courier service's dashboard */}
       {shippable && !otherAwb && !ship.awb && (
         <div className="ad-ship-book">
           {!showBooking ? (
@@ -309,7 +320,7 @@ export default function ShipwaySection({ order, onUpdated }) {
                   </button>
                 </p>
               )}
-              {courierInfo && !live && <p className="ad-muted">Booking a courier works only with SHIPWAY_MODE=live.</p>}
+              {courierInfo && !live && <p className="ad-muted">Booking a courier works only with {P.modeVar}=live.</p>}
               {courierInfo?.notes?.map((text) => (
                 <p key={text} className="ad-muted ad-small">
                   {text}
@@ -333,7 +344,7 @@ export default function ShipwaySection({ order, onUpdated }) {
                           {index === 0 && c.charge ? " · cheapest" : ""}
                         </option>
                       ))}
-                      <option value="auto">Let Shipway choose (recommended courier)</option>
+                      <option value="auto">Let {P.name} choose (recommended courier)</option>
                     </select>
                   </label>
                   <div className="ad-row">
