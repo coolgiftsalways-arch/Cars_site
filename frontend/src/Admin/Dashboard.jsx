@@ -1,4 +1,5 @@
 
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Clock3,
@@ -10,12 +11,14 @@ import {
   Truck,
   Wallet,
   Bell,
+  CheckCheck,
 } from "lucide-react";
 
 import useStoreConfig, { upiPercentOf } from "../hooks/useStoreConfig";
 import { PageHead, StatusPill } from "./shared";
 import { useApi } from "./useApi";
 import { formatDate, rupees } from "../utils/format";
+import { api } from "../api/client";
 
 export default function Dashboard() {
   const stats = useApi("/orders/admin/stats");
@@ -25,16 +28,49 @@ export default function Dashboard() {
   const config = useStoreConfig();
   const upiPercent = upiPercentOf(config);
 
-  const by = stats.data?.byStatus || {};
+  const [markingSeen, setMarkingSeen] = useState(false);
+  const [notificationError, setNotificationError] = useState("");
 
-  // Unseen orders returned by the backend.
   const unseen = recent.data?.unseen || 0;
-
   const orders = recent.data?.items || [];
+  const by = stats.data?.byStatus || {};
 
   const lowStock = (products.data?.items || []).filter(
     (p) => p.status === "active" && p.stock <= 5
   );
+
+  const refreshOrders = useCallback(async () => {
+    await recent.reload();
+  }, [recent.reload]);
+
+  // Refresh order count every 10 seconds.
+  useEffect(() => {
+    const interval = setInterval(() => {
+      refreshOrders();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [refreshOrders]);
+
+  // Mark all unread orders as seen.
+  const handleSeenAll = async () => {
+    if (!unseen || markingSeen) return;
+
+    setMarkingSeen(true);
+    setNotificationError("");
+
+    try {
+      await api("/orders/admin/notifications/seen", {
+        method: "PATCH",
+      });
+
+      await refreshOrders();
+    } catch (error) {
+      setNotificationError(error.message || "Unable to mark orders as seen.");
+    } finally {
+      setMarkingSeen(false);
+    }
+  };
 
   const tiles = [
     {
@@ -65,9 +101,7 @@ export default function Dashboard() {
     },
     {
       label: "Shipped / on the way",
-      value:
-        (by.shipped || 0) +
-        (by.out_for_delivery || 0),
+      value: (by.shipped || 0) + (by.out_for_delivery || 0),
       to: "/admin/orders?status=shipped",
       icon: Truck,
     },
@@ -85,24 +119,17 @@ export default function Dashboard() {
         title="Dashboard"
         subtitle="Your store at a glance."
       >
-        <Link
-          to="/admin/coupons"
-          className="ad-btn ad-btn-ghost"
-        >
+        <Link to="/admin/coupons" className="ad-btn ad-btn-ghost">
           <TicketPercent size={16} />
           Coupons
         </Link>
 
-        <Link
-          to="/admin/products/new"
-          className="ad-btn"
-        >
+        <Link to="/admin/products/new" className="ad-btn">
           <Plus size={16} />
           Add product
         </Link>
       </PageHead>
 
-      {/* UPI offer */}
       {config && (
         <div className={`ad-offer ${upiPercent ? "" : "is-off"}`}>
           <TicketPercent size={20} />
@@ -123,15 +150,9 @@ export default function Dashboard() {
         </div>
       )}
 
-      {stats.error && (
-        <p className="ad-alert">{stats.error}</p>
-      )}
+      {stats.error && <p className="ad-alert">{stats.error}</p>}
+      {recent.error && <p className="ad-alert">{recent.error}</p>}
 
-      {recent.error && (
-        <p className="ad-alert">{recent.error}</p>
-      )}
-
-      {/* Dashboard statistics */}
       <div className="ad-tiles">
         {tiles.map((tile) =>
           tile.to ? (
@@ -141,55 +162,38 @@ export default function Dashboard() {
               className={`ad-tile ${tile.hot ? "is-hot" : ""}`}
             >
               <tile.icon size={18} />
-
               <span>{tile.label}</span>
-
               <strong>{tile.value}</strong>
             </Link>
           ) : (
             <div
               key={tile.label}
-              className={`ad-tile ${
-                tile.accent ? "is-accent" : ""
-              }`}
+              className={`ad-tile ${tile.accent ? "is-accent" : ""}`}
             >
               <tile.icon size={18} />
-
               <span>{tile.label}</span>
-
               <strong>{tile.value}</strong>
             </div>
           )
         )}
       </div>
 
-      {/* New order notification */}
       {unseen > 0 && (
-        <Link
-          to="/admin/orders"
+        <div
           className="ad-offer"
-          style={{
-            marginTop: 20,
-            textDecoration: "none",
-            cursor: "pointer",
-          }}
+          style={{ marginTop: 20 }}
         >
           <Bell size={20} />
 
           <div>
             <strong>
-              You have {unseen} new{" "}
-              {unseen === 1 ? "order" : "orders"}!
+              You have {unseen} new {unseen === 1 ? "order" : "orders"}!
             </strong>
-
-            <span>
-              Click here to view and process your new orders.
-            </span>
+            <span>Check your latest orders below.</span>
           </div>
-        </Link>
+        </div>
       )}
 
-      {/* Latest orders and low stock */}
       <div className="ad-two">
         <section className="ad-card">
           <div className="ad-card-head">
@@ -203,24 +207,36 @@ export default function Dashboard() {
               )}
             </h2>
 
-            <Link to="/admin/orders">
-              All orders
-            </Link>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              {unseen > 0 && (
+                <button
+                  type="button"
+                  className="ad-btn ad-btn-ghost"
+                  onClick={handleSeenAll}
+                  disabled={markingSeen}
+                >
+                  <CheckCheck size={16} />
+                  {markingSeen ? "Updating..." : "Seen All"}
+                </button>
+              )}
+
+              <Link to="/admin/orders">All orders</Link>
+            </div>
           </div>
+
+          {notificationError && (
+            <p className="ad-alert">{notificationError}</p>
+          )}
 
           <table className="ad-table ad-table-cards">
             <tbody>
               {orders.map((order) => (
                 <tr
                   key={order._id}
-                  className={
-                    order.seenByAdmin ? "" : "ad-unseen"
-                  }
+                  className={order.seenByAdmin ? "" : "ad-unseen"}
                 >
                   <td data-label="Order">
-                    <Link
-                      to={`/admin/orders/${order._id}`}
-                    >
+                    <Link to={`/admin/orders/${order._id}`}>
                       {order.orderNumber}
                     </Link>
 
@@ -250,37 +266,27 @@ export default function Dashboard() {
           </table>
 
           {recent.data && orders.length === 0 && (
-            <p className="ad-muted">
-              No orders yet.
-            </p>
+            <p className="ad-muted">No orders yet.</p>
           )}
         </section>
 
-        {/* Low stock */}
         <section className="ad-card">
           <div className="ad-card-head">
             <h2>Low stock</h2>
-
-            <Link to="/admin/products">
-              Products
-            </Link>
+            <Link to="/admin/products">Products</Link>
           </div>
 
           {lowStock.length > 0 ? (
             <ul className="ad-list">
               {lowStock.map((product) => (
                 <li key={product.id}>
-                  <Link
-                    to={`/admin/products/${product.id}`}
-                  >
+                  <Link to={`/admin/products/${product.id}`}>
                     {product.name}
                   </Link>
 
                   <span
                     className={
-                      product.stock === 0
-                        ? "ad-bad"
-                        : "ad-warn"
+                      product.stock === 0 ? "ad-bad" : "ad-warn"
                     }
                   >
                     {product.stock === 0
