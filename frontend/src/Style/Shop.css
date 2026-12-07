@@ -1425,4 +1425,46 @@
   vertical-align: middle;
 }
 
+/* =====================================
+   PAYMENT PAGE - MOBILE RESPONSIVE
+===================================== */
+
+/* QR SECTION */
+.sf-qr-section {
+  display: block;
+}
+
+/* QR LOADING */
+.sf-qr-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* MOBILE SCREEN */
+@media screen and (max-width: 600px) {
+
+  /* Completely hide QR code */
+  .sf-pay-card .sf-qr-section,
+  .sf-pay-card .sf-qr-loading {
+    display: none !important;
+  }
+
+  /* Hide QR scan instructions */
+  .sf-pay-card .sf-qr-section .sf-muted {
+    display: none !important;
+  }
+
+  /* Pay Now button */
+  .sf-pay-card .sf-btn-block {
+    display: flex !important;
+    width: 100%;
+    min-height: 58px;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 25px;
+  }
+
+}
 
