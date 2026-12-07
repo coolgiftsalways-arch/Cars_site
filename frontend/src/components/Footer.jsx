@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import "../Style/Footer.css";
@@ -17,12 +18,6 @@ const InstagramIcon = () => (
     />
     <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8" />
     <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" />
-  </svg>
-);
-
-const FacebookIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8z" />
   </svg>
 );
 
@@ -90,6 +85,7 @@ function Footer() {
       <div className="ag-footer-top-line" />
 
       <div className="ag-footer-container">
+
         {/* BRAND */}
 
         <div className="ag-footer-brand">
@@ -111,9 +107,11 @@ function Footer() {
             everywhere.
           </p>
 
+          {/* SOCIAL LINKS */}
+
           <div className="ag-footer-socials">
             <a
-              href="https://www.instagram.com/"
+              href="https://www.instagram.com/_autogadgetshop_?evlk=MW13aDAya3lma3R5aQ=="
               target="_blank"
               rel="noreferrer"
               aria-label="Instagram"
@@ -122,22 +120,30 @@ function Footer() {
             </a>
 
             <a
-              href="https://www.facebook.com/"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Facebook"
-            >
-              <FacebookIcon />
-            </a>
-
-            <a
-              href="https://wa.me/"
+              href="https://wa.me/917738083263"
               target="_blank"
               rel="noreferrer"
               aria-label="WhatsApp"
             >
               <WhatsAppIcon />
             </a>
+          </div>
+
+          {/* CONTACT DETAILS */}
+
+          <div className="ag-footer-contact">
+            <p>
+              <WhatsAppIcon />
+              <a href="https://wa.me/917738083263" target="_blank" rel="noreferrer">
+                +91 77380 83263
+              </a>
+            </p>
+
+            <p>
+              <a href="mailto:info@autogadgetsshop.in">
+                info@autogadgetsshop.in
+              </a>
+            </p>
           </div>
         </div>
 
@@ -190,7 +196,10 @@ function Footer() {
             to your inbox.
           </p>
 
-          <form className="ag-footer-subscribe" onSubmit={handleSubscribe}>
+          <form
+            className="ag-footer-subscribe"
+            onSubmit={handleSubscribe}
+          >
             <input
               type="email"
               placeholder="Your email address"
@@ -204,7 +213,9 @@ function Footer() {
             </button>
           </form>
 
-          {message && <p className="ag-footer-success">{message}</p>}
+          {message && (
+            <p className="ag-footer-success">{message}</p>
+          )}
 
           <div className="ag-footer-vehicles">
             <img src="/Hero/bike.png" alt="Bike" />
@@ -243,7 +254,9 @@ function Footer() {
       <div className="ag-footer-bottom">
         <p>© 2026 AutoGadgete. All rights reserved.</p>
 
-        <p className="ag-footer-bottom-tagline">BUILT FOR EVERY RIDE.</p>
+        <p className="ag-footer-bottom-tagline">
+          BUILT FOR EVERY RIDE.
+        </p>
       </div>
     </footer>
   );
