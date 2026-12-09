@@ -1237,3 +1237,252 @@
      }
 }
 
+/* ==========================================
+   NEW GADGET CATEGORY CARDS
+========================================== */
+
+.ag-gadget-category {
+     position: relative;
+     min-height: 390px;
+     overflow: hidden;
+     background:
+          radial-gradient(circle at 75% 35%,
+               rgba(186, 255, 0, .12),
+               transparent 45%),
+          #101310;
+     border: 1px solid rgba(255, 255, 255, .12);
+     transition: .4s ease;
+}
+
+.ag-gadget-category:hover {
+     border-color: #baff00;
+     transform: translateY(-7px);
+}
+
+.ag-gadget-icon {
+     position: absolute;
+     top: 30%;
+     left: 50%;
+     transform: translate(-50%, -50%);
+     color: #baff00;
+     z-index: 2;
+}
+
+.ag-gadget-icon svg {
+     width: 95px;
+     height: 95px;
+     stroke-width: .8;
+     filter: drop-shadow(0 0 25px rgba(186, 255, 0, .35));
+     transition: .5s ease;
+}
+
+.ag-gadget-category:hover .ag-gadget-icon svg {
+     transform: scale(1.15) rotate(-8deg);
+}
+
+.ag-gadget-decoration {
+     position: absolute;
+     top: 65px;
+     right: 15px;
+     font-size: 160px;
+     font-weight: 900;
+     color: rgba(255, 255, 255, .025);
+     pointer-events: none;
+}
+
+.ag-gadget-category .ag-category-content {
+     z-index: 3;
+}
+
+.ag-gadget-category .ag-category-content h3 {
+     font-size: 28px;
+}
+
+.ag-gadget-category .ag-category-content span {
+     color: #baff00;
+     letter-spacing: 2px;
+}
+
+
+/* ==========================================
+   TECH PROMOTIONAL BANNER
+========================================== */
+
+.ag-tech-banner {
+     position: relative;
+     min-height: 470px;
+     padding: 70px 6%;
+     display: grid;
+     grid-template-columns: 1fr 1fr;
+     align-items: center;
+     overflow: hidden;
+     background:
+          radial-gradient(circle at 70% 50%,
+               rgba(0, 100, 255, .12),
+               transparent 50%),
+          #0d100e;
+     border-top: 1px solid rgba(255, 255, 255, .1);
+     border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+
+.ag-tech-banner-grid {
+     position: absolute;
+     inset: 0;
+     opacity: .12;
+     pointer-events: none;
+     background-image:
+          linear-gradient(rgba(255, 255, 255, .08) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, .08) 1px, transparent 1px);
+     background-size: 55px 55px;
+}
+
+.ag-tech-banner-content {
+     position: relative;
+     z-index: 2;
+}
+
+.ag-tech-banner-content h2 {
+     margin: 30px 0 20px;
+     font-size: clamp(40px, 5vw, 65px);
+     line-height: .98;
+     font-weight: 900;
+     letter-spacing: -3px;
+}
+
+.ag-tech-banner-content h2 span {
+     color: #baff00;
+}
+
+.ag-tech-banner-content p {
+     max-width: 420px;
+     color: #999e98;
+     font-size: 14px;
+     line-height: 1.9;
+     margin-bottom: 30px;
+}
+
+.ag-primary-button {
+     display: inline-flex;
+     align-items: center;
+     gap: 20px;
+     padding: 17px 23px;
+     background: #baff00;
+     color: #080909;
+     font-size: 11px;
+     font-weight: 900;
+     letter-spacing: 1px;
+     transition: .3s;
+}
+
+.ag-primary-button:hover {
+     background: white;
+     transform: translateY(-4px);
+}
+
+.ag-tech-banner-visual {
+     position: relative;
+     z-index: 1;
+     min-width: 0;
+}
+
+.ag-tech-banner-visual img {
+     width: 100%;
+     height: 350px;
+     object-fit: cover;
+     border-radius: 5px;
+     filter: saturate(1.15);
+}
+
+
+/* ==========================================
+   UPDATED ABOUT SECTION
+========================================== */
+
+.ag-about-section {
+     background: #080909;
+}
+
+.ag-about-left h2 span {
+     color: #baff00;
+}
+
+.ag-about-left p {
+     color: #999e98;
+     line-height: 1.9;
+}
+
+.ag-stats-grid {
+     gap: 18px;
+}
+
+.ag-stat {
+     padding: 25px;
+     background: #101313;
+     border: 1px solid rgba(255, 255, 255, .1);
+     transition: .3s;
+}
+
+.ag-stat:hover {
+     border-color: #baff00;
+     transform: translateY(-5px);
+}
+
+.ag-stat>svg {
+     width: 27px;
+     height: 27px;
+     color: #baff00;
+     margin-bottom: 18px;
+}
+
+.ag-stat strong {
+     display: block;
+     color: white;
+     font-size: 20px;
+     font-weight: 900;
+}
+
+.ag-stat p {
+     color: #999e98;
+     font-size: 10px;
+     letter-spacing: 1px;
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 700px) {
+
+     .ag-gadget-category {
+          min-height: 320px;
+     }
+
+     .ag-gadget-icon svg {
+          width: 75px;
+          height: 75px;
+     }
+
+     .ag-gadget-decoration {
+          font-size: 120px;
+     }
+
+     .ag-tech-banner {
+          grid-template-columns: 1fr;
+          gap: 35px;
+          padding: 65px 6%;
+     }
+
+     .ag-tech-banner-content h2 {
+          font-size: 43px;
+     }
+
+     .ag-tech-banner-visual img {
+          height: 260px;
+     }
+
+     .ag-stats-grid {
+          grid-template-columns: repeat(2, 1fr);
+     }
+
+}

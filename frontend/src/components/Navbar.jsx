@@ -13,9 +13,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 const links = [
   { label: "HOME", href: "/" },
-  { label: "BIKES", href: "/bikes" },
-  { label: "CARS", href: "/cars" },
-  { label: "CYCLES", href: "/cycles" },
+  { label: "OUR GADGETS", href: "/shop" },
+  { label: "ABOUT", href: "/about" },
   { label: "TRACK ORDER", href: "/track-order" },
 ];
 
@@ -25,23 +24,15 @@ function activeFor(location) {
 
   const page = {
     "/": "HOME",
-    "/bikes": "BIKES",
-    "/cars": "CARS",
-    "/cycles": "CYCLES",
+    "/bikes": "BIKE",
+    "/shop": "OUR GADGETS",
+    "/about": "ABOUT",
     "/track-order": "TRACK ORDER",
   }[path];
 
   if (page) return page;
 
-  const vehicle = new URLSearchParams(location.search).get("vehicle");
-
-  return (
-    {
-      bike: "BIKES",
-      car: "CARS",
-      cycle: "CYCLES",
-    }[vehicle] || ""
-  );
+  return "";
 }
 
 export default function Navbar() {
@@ -138,7 +129,6 @@ export default function Navbar() {
               onClick={closeMenu}
             >
               <small>{String(index + 1).padStart(2, "0")}</small>
-
               {link.label}
             </Link>
           ))}
@@ -165,7 +155,6 @@ export default function Navbar() {
 
           <Link className="ag-shop-link" to="/shop" onClick={closeMenu}>
             <span>SHOP COLLECTION</span>
-
             <ArrowUpRight size={16} strokeWidth={2} />
           </Link>
 
@@ -178,7 +167,6 @@ export default function Navbar() {
             aria-label={`Shopping bag, ${count} item${count === 1 ? "" : "s"}`}
           >
             <ShoppingBag size={19} strokeWidth={1.7} />
-
             <span>{count}</span>
           </Link>
 
