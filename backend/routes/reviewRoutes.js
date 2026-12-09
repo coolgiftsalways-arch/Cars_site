@@ -4,7 +4,9 @@ import {
   adminCreateReview,
   adminListReviews,
   adminUpdateReview,
+  approveReview,
   deleteReview,
+  rejectReview,
   listReviews,
   upsertReview,
 } from "../controllers/reviewController.js";
@@ -22,6 +24,8 @@ router.post("/product/:productId", trackLimiter, upsertReview);
 router.get("/", protect, admin, adminListReviews);
 router.post("/", protect, admin, reviewMedia, finishUploads, adminCreateReview);
 router.post("/approve-all", protect, admin, adminApproveAll);
+router.patch("/:id/approve", protect, admin, approveReview);
+router.patch("/:id/reject", protect, admin, rejectReview);
 router.patch("/:id", protect, admin, reviewMedia, finishUploads, adminUpdateReview);
 router.delete("/:id", protect, admin, deleteReview);
 

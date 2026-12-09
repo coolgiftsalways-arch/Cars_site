@@ -86,11 +86,12 @@ export async function upsertReview(req, res) {
 
 const SOURCES = ["website", "whatsapp", "instagram", "call", "email", "other"];
 const STATUSES = ["pending", "approved", "hidden"];
-const statusFilter = (status) => (status === "approved" ? VISIBLE : { status });
+const statusFilter = (status) =>
+  status === "approved" ? VISIBLE : status === "hidden" ? { status: { $in: ["hidden", "rejected"] } } : { status };
 
 const adminReview = (review) => ({
   ...publicReview(review),
-  status: review.status || "approved",
+  status: review.status === "rejected" ? "hidden" : review.status || "approved",
   source: review.source || "website",
   product: review.product?._id
     ? { id: review.product._id.toString(), name: review.product.name, slug: review.product.slug, image: review.product.images?.[0] || "" }
@@ -220,6 +221,20 @@ export async function adminUpdateReview(req, res) {
   await review.populate("product", "name slug images");
   res.json(adminReview(review));
 }
+
+// PATCH /api/reviews/:id/approve and /:id/reject (admin) — kept for the earlier
+// approve/reject buttons; reject hides the review.
+async function setStatus(req, res, status) {
+  if (!isObjectId(req.params.id)) throw notFound("Review not found.");
+  const review = await Review.findById(req.params.id);
+  if (!review) throw notFound("Review not found.");
+  review.status = status;
+  await review.save();
+  await Review.recalculate(review.product);
+  res.json({ ok: true });
+}
+export const approveReview = (req, res) => setStatus(req, res, "approved");
+export const rejectReview = (req, res) => setStatus(req, res, "hidden");
 
 // POST /api/reviews/approve-all (admin)
 export async function adminApproveAll(req, res) {

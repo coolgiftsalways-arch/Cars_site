@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+
 import {
   ArrowRight,
   ArrowUpRight,
@@ -9,42 +10,57 @@ import {
   ShoppingBag,
   Truck,
   Check,
+  Cpu,
+  Lightbulb,
+  Smartphone,
+  Watch,
+  Sparkles,
 } from "lucide-react";
 
 import "../Style/Home.css";
+
 import { useCart } from "../context/CartContext";
 import { useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
+
 import PosterCard from "../components/PosterCard";
+
+// ==========================================
+// GADGET CATEGORIES — 3 CARDS
+// ==========================================
 
 const categories = [
   {
     number: "01",
-    title: "BIKES",
-    href: "/bikes",
-    description: "Gear up for every adventure.",
-    image: "/Hero/bike.png",
+    title: "SMART GADGETS",
+    description: "Discover technology that makes everyday life smarter.",
+    icon: <Cpu />,
+    tag: "SMART TECHNOLOGY",
   },
   {
     number: "02",
-    title: "CARS",
-    href: "/cars",
-    description: "Upgrade your driving experience.",
-    image: "/Hero/car.png",
+    title: "LED & LIGHTING",
+    description: "Add a different dimension to your everyday experience.",
+    icon: <Lightbulb />,
+    tag: "LIGHT UP YOUR WORLD",
   },
   {
     number: "03",
-    title: "CYCLES",
-    href: "/cycles",
-    description: "Explore beyond the ordinary.",
-    image: "/Hero/cycle.png",
+    title: "TECH ACCESSORIES",
+    description: "Explore useful accessories designed for modern living.",
+    icon: <Smartphone />,
+    tag: "EVERYDAY ESSENTIALS",
   },
 ];
+
+// ==========================================
+// SHOPPING BENEFITS
+// ==========================================
 
 const benefits = [
   {
     icon: <ShieldCheck />,
-    title: "GENUINE PRODUCTS",
-    description: "Quality products you can trust.",
+    title: "QUALITY PRODUCTS",
+    description: "Products selected with care.",
   },
   {
     icon: <Truck />,
@@ -58,101 +74,98 @@ const benefits = [
   },
   {
     icon: <Headphones />,
-    title: "EXPERT SUPPORT",
+    title: "CUSTOMER SUPPORT",
     description: "We're here whenever you need us.",
   },
 ];
 
-const FILTER_VEHICLE = {
-  BIKES: "bike",
-  CARS: "car",
-  CYCLES: "cycle",
-};
+// ==========================================
+// HOME COMPONENT
+// ==========================================
 
 function Home() {
   const { count: cartCount } = useCart();
 
-  const [activeFilter, setActiveFilter] = useState("ALL");
   const [toast, setToast] = useState("");
 
-  const filters = ["ALL", "BIKES", "CARS", "CYCLES"];
+  // FETCH 4 FEATURED PRODUCTS
 
   const { products: loaded, error } = useStoreProducts(
-    { featured: "true", limit: 12 },
-    { fallbackToLatest: true }
+    {
+      featured: "true",
+      limit: 4,
+    },
+    {
+      fallbackToLatest: true,
+    },
   );
 
-  const products = loaded || [];
+  // STRICTLY SHOW ONLY 4 PRODUCTS
 
-  const filteredProducts =
-    activeFilter === "ALL"
-      ? products
-      : products.filter((product) =>
-          [
-            FILTER_VEHICLE[activeFilter],
-            "universal",
-          ].includes(product.vehicleType)
-        );
+  const products = (loaded || []).slice(0, 4);
+
+  // NOTIFICATIONS
 
   const showMessage = (message) => {
     setToast(message);
-    setTimeout(() => setToast(""), 2500);
+
+    setTimeout(() => {
+      setToast("");
+    }, 2500);
   };
 
   const { addToCart, buyNow } = useShopActions(showMessage);
 
   return (
     <main className="ag-home">
-
-      {/* CATEGORY SECTION */}
+      {/* ======================================
+          01. GADGET CATEGORIES
+      ====================================== */}
 
       <section className="ag-category-section" id="explore">
-
         <div className="ag-section-heading">
           <div>
             <span className="ag-eyebrow">
               <span className="ag-eyebrow-line" />
-              FIND YOUR NEXT GEAR
+              DISCOVER THE DIFFERENCE
             </span>
 
             <h2>
-              CHOOSE YOUR <span>RIDE.</span>
+              EXPLORE THE <span>TECH.</span>
             </h2>
 
             <p>
-              Everything you need for the journey ahead.
-              Find your perfect match.
+              From innovative gadgets to everyday essentials. Discover something
+              that makes life better.
             </p>
           </div>
 
           <Link to="/shop" className="ag-text-link">
-            EXPLORE ALL <ArrowUpRight size={17} />
+            EXPLORE ALL
+            <ArrowUpRight size={17} />
           </Link>
         </div>
+
+        {/* EXACTLY 3 CATEGORY CARDS */}
 
         <div className="ag-category-grid">
           {categories.map((category) => (
             <Link
-              to={category.href}
-              className="ag-category-card"
+              to="/shop"
+              className="ag-category-card ag-gadget-category"
               key={category.number}
             >
-              <div className="ag-category-number">
-                / {category.number}
-              </div>
+              <div className="ag-category-number">/ {category.number}</div>
 
-              <div className="ag-category-image">
-                <img
-                  src={category.image}
-                  alt={category.title}
-                />
-              </div>
+              <div className="ag-gadget-icon">{category.icon}</div>
 
-              <div className="ag-category-overlay" />
+              <div className="ag-gadget-decoration">{category.number}</div>
 
               <div className="ag-category-content">
-                <span>EXPLORE COLLECTION</span>
+                <span>{category.tag}</span>
+
                 <h3>{category.title}</h3>
+
                 <p>{category.description}</p>
               </div>
 
@@ -162,13 +175,13 @@ function Home() {
             </Link>
           ))}
         </div>
-
       </section>
 
-      {/* TRENDING PRODUCTS */}
+      {/* ======================================
+          02. TRENDING PRODUCTS
+      ====================================== */}
 
       <section className="ag-products-section" id="products">
-
         <div className="ag-section-heading">
           <div>
             <span className="ag-eyebrow">
@@ -177,47 +190,39 @@ function Home() {
             </span>
 
             <h2>
-              TRENDING <span>GEAR.</span>
+              TRENDING <span>GADGETS.</span>
             </h2>
 
             <p>
-              Discover accessories made for your everyday adventures.
+              Discover innovative products and accessories made for everyday
+              life.
             </p>
           </div>
 
           <Link to="/shop" className="ag-text-link">
-            VIEW ALL PRODUCTS <ArrowUpRight size={17} />
+            VIEW ALL PRODUCTS
+            <ArrowUpRight size={17} />
           </Link>
         </div>
 
-        {/* FILTERS */}
+        {/* PRODUCT COUNT */}
 
         <div className="ag-filter-row">
-
           <div className="ag-product-filters">
-            {filters.map((filter) => (
-              <button
-                key={filter}
-                className={activeFilter === filter ? "active" : ""}
-                onClick={() => setActiveFilter(filter)}
-              >
-                {filter}
-              </button>
-            ))}
+            <button className="active" type="button">
+              ALL PRODUCTS
+            </button>
           </div>
 
           <span className="ag-product-count">
-            {loaded === null
-              ? "LOADING…"
-              : `${filteredProducts.length} PRODUCTS`}
+            {loaded === null ? "LOADING..." : `${products.length} PRODUCTS`}
           </span>
-
         </div>
 
-        {/* PRODUCT GRID */}
+        {/* EXACTLY 4 PRODUCT CARDS */}
 
         <div className="ag-product-grid pc-grid">
-          {filteredProducts.map((product, index) => (
+          {products.map((product, index) => (
             <PosterCard
               key={product.id}
               item={product}
@@ -230,119 +235,141 @@ function Home() {
 
         {/* EMPTY STATE */}
 
-        {loaded !== null && filteredProducts.length === 0 && (
+        {loaded !== null && products.length === 0 && (
           <p className="ag-home-empty">
             {error
               ? `Couldn't load products: ${error}`
-              : "No products here yet. Add them in the admin panel."}
+              : "No products available yet. Check back soon."}
           </p>
         )}
 
-        <div className="ag-products-bottom">
-          <a href="#explore" className="ag-outline-button">
-            EXPLORE COLLECTION
-            <ArrowRight size={17} />
-          </a>
-        </div>
+        {/* VIEW ALL */}
 
+        <div className="ag-products-bottom">
+          <Link to="/shop" className="ag-outline-button">
+            EXPLORE ALL GADGETS
+            <ArrowRight size={17} />
+          </Link>
+        </div>
       </section>
 
-      {/* BENEFITS */}
+      {/* ======================================
+          03. SHOPPING BENEFITS
+      ====================================== */}
 
       <section className="ag-benefits-section">
         <div className="ag-benefits-grid">
-
           {benefits.map((benefit, index) => (
             <div className="ag-benefit" key={index}>
-
-              <div className="ag-benefit-icon">
-                {benefit.icon}
-              </div>
+              <div className="ag-benefit-icon">{benefit.icon}</div>
 
               <div>
                 <h3>{benefit.title}</h3>
+
                 <p>{benefit.description}</p>
               </div>
-
             </div>
           ))}
-
         </div>
       </section>
 
-      {/* PROMOTIONAL BANNER */}
+      {/* ======================================
+          04. GADGET PROMOTIONAL BANNER
+      ====================================== */}
 
-      <section className="ag-offer-section">
-        <img
-          src="/Hero/yamaha-xsr125-banner.png"
-          alt="Yamaha XSR125 promotional offer"
-          className="ag-offer-full-image"
-        />
-      </section>
+      <section className="ag-tech-banner">
+        <div className="ag-tech-banner-grid" />
 
-      {/* ABOUT SECTION */}
-
-      <section className="ag-about-section" id="story">
-
-        <div className="ag-about-left">
-
+        <div className="ag-tech-banner-content">
           <span className="ag-eyebrow">
             <span className="ag-eyebrow-line" />
-            MORE THAN ACCESSORIES
+            TECHNOLOGY MEETS EVERYDAY LIFE
           </span>
 
           <h2>
-            BUILT FOR
+            SMALL GADGETS.
             <br />
-            <span>REAL RIDERS.</span>
+            <span>BIG DIFFERENCE.</span>
           </h2>
 
           <p>
-            Every journey deserves the right equipment.
-            We bring together automotive essentials that
-            make your everyday rides better.
+            Discover smart products that bring convenience, creativity and
+            innovation into your everyday world.
           </p>
 
-          <a href="#explore" className="ag-text-link">
-            DISCOVER OUR WORLD
-            <ArrowRight size={17} />
-          </a>
+          <Link to="/shop" className="ag-primary-button">
+            DISCOVER PRODUCTS
+            <ArrowUpRight size={18} />
+          </Link>
+        </div>
 
+        <div className="ag-tech-banner-visual">
+          <img
+            src="/about-hero.png"
+            alt="AutoGadgete innovative gadget collection"
+          />
+        </div>
+      </section>
+
+      {/* ======================================
+          05. ABOUT AUTOGADGETE
+      ====================================== */}
+
+      <section className="ag-about-section" id="story">
+        <div className="ag-about-left">
+          <span className="ag-eyebrow">
+            <span className="ag-eyebrow-line" />
+            MORE THAN JUST GADGETS
+          </span>
+
+          <h2>
+            DISCOVER
+            <br />
+            <span>SMARTER LIVING.</span>
+          </h2>
+
+          <p>
+            AutoGadgete brings together innovative gadgets, practical
+            accessories and exciting technology designed to make everyday life
+            better.
+          </p>
+
+          <Link to="/about" className="ag-text-link">
+            DISCOVER OUR STORY
+            <ArrowUpRight size={17} />
+          </Link>
         </div>
 
         <div className="ag-stats-grid">
-
           <div className="ag-stat">
-            <strong>
-              50K<span>+</span>
-            </strong>
-            <p>HAPPY CUSTOMERS</p>
+            <Cpu />
+            <strong>SMART</strong>
+            <p>USEFUL TECHNOLOGY</p>
           </div>
 
           <div className="ag-stat">
-            <strong>
-              1K<span>+</span>
-            </strong>
-            <p>PRODUCT OPTIONS</p>
+            <Sparkles />
+            <strong>MODERN</strong>
+            <p>INNOVATIVE PRODUCTS</p>
           </div>
 
           <div className="ag-stat">
-            <strong>
-              4.8<span>★</span>
-            </strong>
-            <p>AVERAGE RATING</p>
+            <ShieldCheck />
+            <strong>QUALITY</strong>
+            <p>PRODUCT SELECTION</p>
           </div>
 
           <div className="ag-stat">
-            <strong>ALL</strong>
-            <p>INDIA DELIVERY</p>
+            <Watch />
+            <strong>EVERYDAY</strong>
+            <p>MADE FOR YOU</p>
           </div>
-
         </div>
-
       </section>
 
-      {/* FLOATING CART */}
+      {/* ======================================
+          06. FLOATING CART
+      ====================================== */}
 
       <Link
         to="/cart"
@@ -350,18 +377,21 @@ function Home() {
         aria-label={`Open cart with ${cartCount} items`}
       >
         <ShoppingBag size={20} />
+
         <span>{cartCount}</span>
       </Link>
 
-      {/* NOTIFICATION */}
+      {/* ======================================
+          07. NOTIFICATION
+      ====================================== */}
 
       {toast && (
         <div className="ag-toast">
           <Check size={17} />
+
           {toast}
         </div>
       )}
-
     </main>
   );
 }

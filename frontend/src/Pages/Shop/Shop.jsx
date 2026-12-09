@@ -1,156 +1,287 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
+
 import ProductCard from "../../components/ProductCard";
 import { api } from "../../api/client";
-import { VEHICLES } from "../../utils/format";
+
 import "../../Style/Shop.css";
 
+// ==========================================
+// SORT OPTIONS
+// ==========================================
+
 const SORTS = [
-  { value: "", label: "Recommended" },
-  { value: "newest", label: "Newest" },
-  { value: "price-asc", label: "Price: low to high" },
-  { value: "price-desc", label: "Price: high to low" },
-  { value: "rating", label: "Top rated" },
+  { value: "newest", label: "Newest First" },
+  { value: "price-asc", label: "Price: Low to High" },
+  { value: "price-desc", label: "Price: High to Low" },
+  { value: "rating", label: "Top Rated" },
 ];
 
 export default function Shop() {
   const [params, setParams] = useSearchParams();
-  const vehicle = params.get("vehicle") || "";
-  const category = params.get("category") || "";
-  const sort = params.get("sort") || "";
+
+  const sort = params.get("sort") || "newest";
   const search = params.get("search") || "";
   const page = Number(params.get("page")) || 1;
 
-  const [categories, setCategories] = useState([]);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState(search);
+
   const searchRef = useRef(null);
 
-  // Keep the search box in step with the URL.
+  // ==========================================
+  // SYNC SEARCH WITH URL
+  // ==========================================
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQuery(search);
   }, [search]);
+
   useEffect(() => {
-    if (params.get("focus") === "search") searchRef.current?.focus();
+    if (params.get("focus") === "search") {
+      searchRef.current?.focus();
+    }
   }, [params]);
+
+  // ==========================================
+  // UPDATE URL FILTERS
+  // ==========================================
 
   const update = (changes) => {
     const next = new URLSearchParams(params);
+
     next.delete("focus");
-    Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)));
-    if (!("page" in changes)) next.delete("page");
+
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value !== "" && value !== null && value !== undefined) {
+        next.set(key, String(value));
+      } else {
+        next.delete(key);
+      }
+    });
+
+    if (!("page" in changes)) {
+      next.delete("page");
+    }
+
     setParams(next);
   };
 
-  useEffect(() => {
-    api("/categories", { query: { vehicleType: vehicle } })
-      .then((data) => setCategories(data.items))
-      .catch(() => setCategories([]));
-  }, [vehicle]);
+  // ==========================================
+  // FETCH PRODUCTS
+  // ==========================================
 
   useEffect(() => {
     const controller = new AbortController();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset before a new request
-    setError("");
-    api("/products", { query: { vehicleType: vehicle, category, sort, search, page, limit: 12 }, signal: controller.signal })
-      .then(setResult)
-      .catch((err) => err.name !== "AbortError" && setError(err.message));
-    return () => controller.abort();
-  }, [vehicle, category, sort, search, page]);
 
-  const title = VEHICLES.find((v) => v.value === vehicle && v.value)?.label || "All gear";
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setError("");
+
+    setResult(null);
+
+    api("/products", {
+      query: {
+        sort,
+        search,
+        page,
+        limit: 12,
+      },
+      signal: controller.signal,
+    })
+      .then((data) => {
+        setResult(data);
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          setError(err.message);
+        }
+      });
+
+    return () => controller.abort();
+  }, [sort, search, page]);
+
+  // ==========================================
+  // SEARCH SUBMIT
+  // ==========================================
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+
+    update({
+      search: query.trim(),
+    });
+  };
+
+  // ==========================================
+  // CLEAR FILTERS
+  // ==========================================
+
+  const clearFilters = () => {
+    setQuery("");
+    setParams({});
+  };
+
+  // ==========================================
+  // PAGE UI
+  // ==========================================
 
   return (
     <div className="sf-page">
+      {/* PAGE HEADER */}
+
       <header className="sf-page-head">
-        <span className="sf-kicker">SHOP / {title.toUpperCase()}</span>
-        <h1 className="sf-title">{search ? `“${search}”` : title}</h1>
+        <span className="sf-kicker">STORE / ALL PRODUCTS</span>
+
+        <h1 className="sf-title">
+          {search ? `Results for "${search}"` : "Explore Our Gadgets"}
+        </h1>
+
+        <p className="sf-muted">
+          Discover smart gadgets, innovative accessories and everyday
+          essentials.
+        </p>
       </header>
 
-      <div className="sf-filters">
-        <div className="sf-tabs" role="tablist" aria-label="Vehicle">
-          {VEHICLES.map((v) => (
-            <button
-              key={v.label}
-              type="button"
-              role="tab"
-              aria-selected={vehicle === v.value}
-              className={vehicle === v.value ? "active" : ""}
-              onClick={() => update({ vehicle: v.value, category: "" })}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
+      {/* SEARCH + SORT */}
 
-        <form
-          className="sf-search"
-          role="search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            update({ search: query.trim() });
-          }}
-        >
+      <div className="sf-filters">
+        {/* SEARCH */}
+
+        <form className="sf-search" role="search" onSubmit={handleSearch}>
           <Search size={17} />
-          <input ref={searchRef} type="search" placeholder="Search products" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search products" />
+
+          <input
+            ref={searchRef}
+            type="search"
+            placeholder="Search gadgets and products..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search products"
+          />
+
+          {query && (
+            <button
+              type="button"
+              className="sf-search-clear"
+              onClick={() => {
+                setQuery("");
+                update({ search: "" });
+              }}
+              aria-label="Clear search"
+            >
+              ×
+            </button>
+          )}
         </form>
 
-        <select className="sf-select" value={category} onChange={(e) => update({ category: e.target.value })} aria-label="Category">
-          <option value="">All categories</option>
-          {categories.map((c) => (
-            <option key={c._id} value={c.slug}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        {/* SORT FILTER */}
 
-        <select className="sf-select" value={sort} onChange={(e) => update({ sort: e.target.value })} aria-label="Sort">
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+        <div className="sf-sort-control">
+          <SlidersHorizontal size={17} />
+
+          <select
+            className="sf-select"
+            value={sort}
+            onChange={(e) => update({ sort: e.target.value })}
+            aria-label="Sort products"
+          >
+            {SORTS.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
+
+      {/* ERROR */}
 
       {error && <p className="sf-alert">{error}</p>}
 
-      {!result && !error ? (
-        <div className="sf-grid">{Array.from({ length: 8 }, (_, i) => <div key={i} className="sf-card sf-skeleton" />)}</div>
-      ) : result?.items.length ? (
+      {/* LOADING */}
+
+      {!result && !error && (
+        <div className="sf-grid pc-grid">
+          {Array.from({ length: 8 }, (_, index) => (
+            <div key={index} className="sf-card sf-skeleton" />
+          ))}
+        </div>
+      )}
+
+      {/* PRODUCTS */}
+
+      {result?.items?.length > 0 && (
         <>
-          <p className="sf-muted sf-count">{result.total} product{result.total === 1 ? "" : "s"}</p>
+          <div className="sf-results-header">
+            <p className="sf-muted sf-count">
+              Showing {result.items.length} of {result.total} products
+            </p>
+          </div>
+
           <div className="sf-grid pc-grid">
             {result.items.map((product, index) => (
-              <ProductCard key={product.id} product={product} index={(page - 1) * 12 + index} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                index={(page - 1) * 12 + index}
+              />
             ))}
           </div>
+
+          {/* PAGINATION */}
+
           {result.pages > 1 && (
             <div className="sf-pager">
-              <button type="button" className="sf-btn sf-btn-ghost" disabled={page <= 1} onClick={() => update({ page: page - 1 })}>
+              <button
+                type="button"
+                className="sf-btn sf-btn-ghost"
+                disabled={page <= 1}
+                onClick={() => update({ page: page - 1 })}
+              >
                 Previous
               </button>
+
               <span>
                 Page {page} of {result.pages}
               </span>
-              <button type="button" className="sf-btn sf-btn-ghost" disabled={page >= result.pages} onClick={() => update({ page: page + 1 })}>
+
+              <button
+                type="button"
+                className="sf-btn sf-btn-ghost"
+                disabled={page >= result.pages}
+                onClick={() => update({ page: page + 1 })}
+              >
                 Next
               </button>
             </div>
           )}
         </>
-      ) : (
-        result && (
-          <div className="sf-empty">
-            <p>No products match these filters.</p>
-            <button type="button" className="sf-btn sf-btn-ghost" onClick={() => setParams({})}>
-              Clear filters
-            </button>
-          </div>
-        )
+      )}
+
+      {/* EMPTY STATE */}
+
+      {result && result.items.length === 0 && (
+        <div className="sf-empty">
+          <Search size={35} />
+
+          <h2>No products found</h2>
+
+          <p>
+            We couldn't find any products matching your search. Try another
+            keyword.
+          </p>
+
+          <button
+            type="button"
+            className="sf-btn sf-btn-ghost"
+            onClick={clearFilters}
+          >
+            View All Products
+          </button>
+        </div>
       )}
     </div>
   );
