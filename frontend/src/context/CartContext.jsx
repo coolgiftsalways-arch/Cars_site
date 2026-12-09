@@ -81,10 +81,25 @@ export function CartProvider({ children }) {
     });
   }, []);
 
+  // Puts back a cart saved on the server (the "restore your cart" link we send on WhatsApp).
+  const replaceItems = useCallback((saved) => {
+    setItems(
+      (saved || [])
+        .filter((item) => item.productId && item.quantity > 0)
+        .map((item) => ({
+          key: `${item.productId}:${item.color || ""}`,
+          productId: item.productId,
+          slug: item.slug,
+          color: item.color || "",
+          quantity: item.quantity,
+        })),
+    );
+  }, []);
+
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
   const value = useMemo(
-    () => ({ items, count, add, setQuantity, remove, clear, syncFromQuote, couponCode, setCouponCode }),
-    [items, count, add, setQuantity, remove, clear, syncFromQuote, couponCode, setCouponCode],
+    () => ({ items, count, add, setQuantity, remove, clear, replaceItems, syncFromQuote, couponCode, setCouponCode }),
+    [items, count, add, setQuantity, remove, clear, replaceItems, syncFromQuote, couponCode, setCouponCode],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

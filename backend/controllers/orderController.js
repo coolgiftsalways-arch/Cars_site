@@ -51,7 +51,7 @@ function pickColor(product, wanted) {
 // here — whatever the browser sent is ignored.
 //   strict = true  (checkout): any problem stops the order.
 //   strict = false (cart page): problems are reported and quantities trimmed.
-async function resolveCart(rawItems, { strict }) {
+export async function resolveCart(rawItems, { strict }) {
   if (!Array.isArray(rawItems) || rawItems.length === 0) throw badRequest("Your cart is empty.", { code: "CART_EMPTY" });
   if (rawItems.length > 40) throw badRequest("There are too many items in your cart.");
 

@@ -77,3 +77,6 @@ export const uploadedPaths = (req, field = "images") =>
   allFiles(req)
     .filter((file) => (field === "images" ? !isVideoField(file) : file.fieldname === field))
     .map((file) => file.url || `/uploads/${file.filename}`);
+
+// Review form: up to 4 photos.
+export const reviewMedia = upload.fields([{ name: "images", maxCount: 4 }]);

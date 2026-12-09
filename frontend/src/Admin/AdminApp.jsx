@@ -6,6 +6,7 @@ import {
   LogOut,
   Menu,
   Package,
+  ShoppingBag,
   ShoppingCart,
   Star,
   Store,
@@ -25,6 +26,7 @@ import Categories from "./Categories";
 import Coupons from "./Coupons";
 import Customers from "./Customers";
 import Reviews from "./Reviews";
+import AbandonedCarts from "./AbandonedCarts";
 import "../Style/Admin.css";
 
 const NAV = [
@@ -35,6 +37,7 @@ const NAV = [
   { to: "/admin/categories", label: "Categories", icon: FolderTree },
   { to: "/admin/customers", label: "Customers", icon: Users },
   { to: "/admin/reviews", label: "Reviews", icon: Star },
+  { to: "/admin/abandoned", label: "Abandoned carts", icon: ShoppingBag, badge: "abandoned" },
 ];
 
 // New (unseen) orders, checked every minute so the badge stays current.
@@ -54,6 +57,27 @@ function useNewOrders(pathname) {
     };
   }, [pathname]);
   return count;
+}
+
+// Number of abandoned carts waiting for a follow-up (sidebar badge).
+function useAbandonedCount(pathname) {
+  const [open, setOpen] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      api("/carts/admin/count")
+        .then((data) => alive && setOpen(data.open || 0))
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 60000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [pathname]);
+
+  return open;
 }
 
 export default function AdminApp() {
@@ -132,6 +156,8 @@ function AdminLayout() {
             <Route path="categories" element={<Categories />} />
             <Route path="customers" element={<Customers />} />
             <Route path="reviews" element={<Reviews />} />
+
+            <Route path="abandoned" element={<AbandonedCarts />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
         </div>

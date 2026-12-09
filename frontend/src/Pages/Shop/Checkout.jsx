@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Banknote, Smartphone } from "lucide-react";
 import { api } from "../../api/client";
@@ -23,7 +23,7 @@ const EMPTY = { firstName: "", lastName: "", email: "", phone: "", line1: "", li
 
 export default function Checkout() {
   const navigate = useNavigate();
-  const { items, clear } = useCart();
+  const { items, clear, couponCode } = useCart();
   const { quote, error: quoteError, loading } = useQuote();
   const [config, setConfig] = useState(null);
   const [form, setForm] = useState(() => ({ ...EMPTY, ...(loadSaved() || {}) }));
@@ -36,6 +36,28 @@ export default function Checkout() {
   useEffect(() => {
     api("/payments/config").then(setConfig).catch(() => setConfig(null));
   }, []);
+
+  // Abandoned cart: once a valid mobile number is typed, save the cart so the
+  // store can follow up if the shopper leaves without ordering.
+  const captureTimer = useRef(null);
+  const lastCapture = useRef("");
+  const mobile = form.phone.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+  useEffect(() => {
+    if (busy || !items.length || !/^[6-9]\d{9}$/.test(mobile)) return undefined;
+    const body = {
+      items,
+      couponCode,
+      customer: { firstName: form.firstName, lastName: form.lastName, email: form.email, phone: mobile },
+      shippingAddress: { city: form.city, state: form.state, pincode: form.pincode },
+    };
+    const signature = JSON.stringify(body);
+    if (signature === lastCapture.current) return undefined;
+    captureTimer.current = setTimeout(() => {
+      lastCapture.current = signature;
+      api("/carts/abandoned", { method: "POST", body }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(captureTimer.current);
+  }, [busy, items, couponCode, mobile, form.firstName, form.lastName, form.email, form.city, form.state, form.pincode]);
 
   // Until the shopper picks one, default to the first available method (online first).
   const method =
@@ -57,6 +79,7 @@ export default function Checkout() {
   const submit = async (event) => {
     event.preventDefault();
     if (!method) return setError("Please choose a payment method.");
+    clearTimeout(captureTimer.current);
     setBusy(true);
     setError("");
     try {

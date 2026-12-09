@@ -24,3 +24,5 @@ export const trackLimiter = limiter({ minutes: 15, limit: 40, message: "Too many
 // The payment screen checks the order status every few seconds.
 export const statusLimiter = limiter({ minutes: 5, limit: 300, message: "Too many requests. Please slow down." });
 export const apiLimiter = limiter({ minutes: 5, limit: 1500, message: "Too many requests. Please slow down." });
+// The checkout page saves the cart while the shopper types.
+export const cartCaptureLimiter = limiter({ minutes: 10, limit: 60, message: "Too many requests. Please slow down." });

@@ -12,6 +12,7 @@ import * as razorpay from "./paymentService.js";
 import { customerOrderEmail, newOrderAlert, sendMail } from "./emailService.js";
 import { runInBackground } from "./background.js";
 import { countCouponUse } from "./couponService.js";
+import { markCartRecovered } from "./abandonedCartService.js";
 import * as shipway from "./shipway.js";
 import * as shiprocket from "./shiprocket.js";
 
@@ -72,6 +73,7 @@ async function sendAdminAlert(orderId) {
 function announceNewOrder(order) {
   runInBackground(`confirmation email ${order.orderNumber}`, () => sendOrderEmail(order._id, "confirmation"));
   runInBackground(`admin alert ${order.orderNumber}`, () => sendAdminAlert(order._id));
+  runInBackground(`abandoned cart ${order.orderNumber}`, () => markCartRecovered(order));
 }
 
 // ---------- creating orders ----------

@@ -30,7 +30,7 @@ function Reviews({ product }) {
     try {
       await api(`/reviews/product/${product.id}`, { method: "POST", body: form });
       setForm({ ...form, rating: 0, title: "", comment: "" }); // keep order number + email for the next product
-      setState({ busy: false, message: "Thanks! Your review is posted.", error: "" });
+      setState({ busy: false, message: "Thanks! Your review will appear here once we check it.", error: "" });
       load();
     } catch (error) {
       setState({ busy: false, message: "", error: error.message });
@@ -55,10 +55,26 @@ function Reviews({ product }) {
               <Stars value={review.rating} />
               {review.title && <h3>{review.title}</h3>}
               {review.comment && <p>{review.comment}</p>}
+              {review.images?.length > 0 && (
+                <div className="sf-review-photos">
+                  {review.images.map((url) => (
+                    <a key={url} href={assetUrl(url)} target="_blank" rel="noreferrer">
+                      <img src={assetUrl(url)} alt={`Photo from ${review.name}`} loading="lazy" />
+                    </a>
+                  ))}
+                </div>
+              )}
               <span className="sf-muted">
-                {review.name} · {formatDate(review.createdAt)}
+                {review.name}
+                {review.city && `, ${review.city}`} · {formatDate(review.createdAt)}
                 {review.verifiedPurchase && " · Verified purchase"}
               </span>
+              {review.reply && (
+                <div className="sf-review-reply">
+                  <strong>Reply from the store</strong>
+                  <p>{review.reply}</p>
+                </div>
+              )}
             </article>
           ))}
           {data && !data.items.length && <p className="sf-muted">Be the first to review this product.</p>}

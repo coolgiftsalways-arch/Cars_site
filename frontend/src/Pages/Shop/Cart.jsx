@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Minus, Plus, Trash2 } from "lucide-react";
+import { api } from "../../api/client";
 import { ProductImage } from "../../components/ProductCard";
 import { useCart } from "../../context/CartContext";
 import { rupees } from "../../utils/format";
@@ -103,14 +104,38 @@ export function Summary({ quote, method }) {
 }
 
 export default function Cart() {
-  const { items, setQuantity, remove } = useCart();
+  const { items, setQuantity, remove, replaceItems, setCouponCode } = useCart();
   const { quote, problems, clearProblems, error, loading } = useQuote();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const restoreToken = params.get("restore") || "";
+  const [restoreError, setRestoreError] = useState("");
+
+  // "/cart?restore=…" — the link the store sends to shoppers who left their cart.
+  useEffect(() => {
+    if (!restoreToken) return;
+    api(`/carts/restore/${encodeURIComponent(restoreToken)}`)
+      .then((saved) => {
+        replaceItems(saved.items);
+        if (saved.couponCode) setCouponCode(saved.couponCode);
+      })
+      .catch((err) => setRestoreError(err.message))
+      .finally(() => setParams({}, { replace: true }));
+  }, [restoreToken, replaceItems, setCouponCode, setParams]);
+
+  if (restoreToken) {
+    return (
+      <div className="sf-page sf-empty">
+        <h1 className="sf-title">Restoring your cart…</h1>
+      </div>
+    );
+  }
 
   if (!items.length) {
     return (
       <div className="sf-page sf-empty">
         <h1 className="sf-title">Your cart is empty.</h1>
+        {restoreError && <p className="sf-alert">{restoreError}</p>}
         <Link to="/shop" className="sf-btn">
           Start shopping
         </Link>
