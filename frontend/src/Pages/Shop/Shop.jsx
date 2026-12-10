@@ -12,6 +12,8 @@ import "../../Style/Shop.css";
 // ==========================================
 
 const SORTS = [
+  // "" = the order set in Admin → Products (drag / Sr no).
+  { value: "", label: "Recommended" },
   { value: "newest", label: "Newest First" },
   { value: "price-asc", label: "Price: Low to High" },
   { value: "price-desc", label: "Price: High to Low" },
@@ -21,7 +23,7 @@ const SORTS = [
 export default function Shop() {
   const [params, setParams] = useSearchParams();
 
-  const sort = params.get("sort") || "newest";
+  const sort = params.get("sort") || "";
   const search = params.get("search") || "";
   const page = Number(params.get("page")) || 1;
 
