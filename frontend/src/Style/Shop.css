@@ -1498,3 +1498,159 @@
   color: var(--sf-lime);
   font-size: 12px;
 }
+
+/* =====================================
+   UPI-FIRST PRICING + MOBILE BUY BAR
+===================================== */
+
+.sf-price-upi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 14px 0 6px;
+}
+
+.sf-price-upi .sf-price-lg {
+  margin: 0;
+}
+
+.sf-price-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sf-lime);
+  color: var(--sf-lime-ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sf-price-alt {
+  margin: 0 0 14px;
+  color: var(--sf-muted);
+  font-size: 14px;
+}
+
+.sf-price-alt strong {
+  color: var(--sf-text);
+}
+
+.sf-perks li.sf-perk-upi {
+  color: var(--sf-text);
+}
+
+.sf-perk-upi strong {
+  color: var(--sf-lime);
+}
+
+.sf-method .sf-method-kicker {
+  display: inline-block;
+  justify-self: start;
+  padding: 2px 8px;
+  border: 1px solid var(--sf-lime);
+  border-radius: 999px;
+  color: var(--sf-lime);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sf-method small.sf-method-cost {
+  color: var(--sf-amber);
+  font-weight: 700;
+}
+
+.sf-pay-note {
+  margin: 10px 0 0;
+  color: var(--sf-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.sf-pay-trust {
+  margin: 10px 0 4px;
+  color: var(--sf-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.sf-pay-trust svg {
+  display: inline-block;
+  margin-right: 5px;
+  color: var(--sf-lime);
+  vertical-align: -2px;
+}
+
+.sf-buybar {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .sf-buybar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--sf-line-strong);
+    background: rgba(8, 9, 7, 0.96);
+    backdrop-filter: blur(10px);
+    transform: translateY(110%);
+    transition: transform 0.25s ease;
+  }
+
+  .sf-buybar.is-shown {
+    transform: none;
+  }
+
+  .sf-buybar-price {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    justify-content: start;
+    column-gap: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--sf-text);
+  }
+
+  .sf-buybar-price strong {
+    font-size: 22px;
+  }
+
+  .sf-buybar-price s {
+    color: var(--sf-muted);
+    font-size: 14px;
+  }
+
+  .sf-buybar-price small {
+    grid-column: 1 / -1;
+    color: var(--sf-lime);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .sf-buybar .sf-btn {
+    flex: none;
+    min-width: 140px;
+    min-height: 48px;
+  }
+
+  /* Room for the bar so it never covers the end of the page. */
+  body:has(.sf-buybar) {
+    padding-bottom: 76px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-buybar {
+    transition: none;
+  }
+}

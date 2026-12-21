@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import {
@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Truck,
   RotateCcw,
+  Zap,
 } from "lucide-react";
 
 import ProductCard, { ProductImage } from "../../components/ProductCard";
@@ -19,7 +20,8 @@ import { formatDate, rupees } from "../../utils/format";
 
 import "../../Style/Shop.css";
 
-import UpiPrice from "../../components/UpiPrice";
+import useStoreConfig, { upiPercentOf, upiPriceFor } from "../../hooks/useStoreConfig";
+import { BUSINESS } from "../../data/business";
 import { trackViewContent } from "../../utils/metaPixel";
 import usePageMeta from "../../hooks/usePageMeta";
 
@@ -294,6 +296,24 @@ export default function ProductDetails() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
 
+  // UPI price, delivery days and COD terms from the store settings.
+  const config = useStoreConfig();
+  const upiPercent = upiPercentOf(config);
+  const upiDelivery = config?.payment?.upi?.delivery;
+  const cod = config?.payment?.cod;
+
+  // Phones: a Buy bar stays at the bottom of the screen while the main
+  // Buy buttons are scrolled out of view.
+  const actionsRef = useRef(null);
+  const [actionsVisible, setActionsVisible] = useState(true);
+  useEffect(() => {
+    const node = actionsRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(([entry]) => setActionsVisible(entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [productId]);
+
   // ========================================
   // LOADING / ERROR
   // ========================================
@@ -346,14 +366,14 @@ export default function ProductDetails() {
   // ADD TO CART
   // ========================================
 
-  const addToCart = (goToCart) => {
+  const addToCart = (buyNow) => {
     add(product, {
       color,
       quantity,
     });
 
-    if (goToCart) {
-      return navigate("/cart");
+    if (buyNow) {
+      return navigate("/checkout");
     }
 
     setAdded(true);
@@ -468,17 +488,37 @@ export default function ProductDetails() {
             </a>
           )}
 
-          {/* PRICE */}
+          {/* PRICE: the UPI price leads when there is a UPI discount */}
 
-          <div className="sf-price sf-price-lg">
-            {rupees(product.price)}
+          {upiPercent > 0 ? (
+            <>
+              <div className="sf-price-upi">
+                <div className="sf-price sf-price-lg">
+                  {rupees(upiPriceFor(product.price, upiPercent))}
 
-            {product.compareAtPrice > 0 && (
-              <s>{rupees(product.compareAtPrice)}</s>
-            )}
-          </div>
+                  {product.compareAtPrice > product.price && (
+                    <s>{rupees(product.compareAtPrice)}</s>
+                  )}
+                </div>
 
-          <UpiPrice price={product.price} className="sf-upi-price-lg" />
+                <span className="sf-price-tag">UPI price · {upiPercent}% off</span>
+              </div>
+
+              {cod?.enabled && (
+                <p className="sf-price-alt">
+                  <strong>{rupees(product.price)}</strong> with Cash on Delivery
+                </p>
+              )}
+            </>
+          ) : (
+            <div className="sf-price sf-price-lg">
+              {rupees(product.price)}
+
+              {product.compareAtPrice > 0 && (
+                <s>{rupees(product.compareAtPrice)}</s>
+              )}
+            </div>
+          )}
 
           {product.shortDescription && (
             <p className="sf-lead">{product.shortDescription}</p>
@@ -543,7 +583,7 @@ export default function ProductDetails() {
 
               {/* ACTION BUTTONS */}
 
-              <div className="sf-actions">
+              <div className="sf-actions" ref={actionsRef}>
                 <button
                   type="button"
                   className="sf-btn sf-btn-ghost"
@@ -577,24 +617,38 @@ export default function ProductDetails() {
           ================================== */}
 
           <ul className="sf-perks">
+            {upiPercent > 0 && (
+              <li className="sf-perk-upi">
+                <Zap size={19} />
+                <span>
+                  <strong>Pay by UPI: extra {upiPercent}% off</strong>
+                  {upiDelivery && ` + delivery in ${upiDelivery.minDays}–${upiDelivery.maxDays} days`}
+                </span>
+              </li>
+            )}
+
             <li>
-              <Truck size={19} />
-              <span>Delivery across India · Cash on Delivery available</span>
+              <ShieldCheck size={19} />
+              <span>Secure payment by Razorpay · Google Pay, PhonePe, Paytm</span>
             </li>
 
             <li>
               <ShieldCheck size={19} />
-              <span>Secure online payment by Razorpay (UPI, cards)</span>
-            </li>
-
-            <li>
-              <ShieldCheck size={19} />
-              <span>6 Months Warranty</span>
+              <span>{BUSINESS.warrantyMonths} Months Warranty</span>
             </li>
 
             <li>
               <RotateCcw size={19} />
-              <span>10 Days Easy Return</span>
+              <span>{BUSINESS.returnDays} Days Easy Return</span>
+            </li>
+
+            <li>
+              <Truck size={19} />
+              <span>
+                Delivery across India
+                {cod?.enabled &&
+                  ` · Cash on Delivery available${cod.advance > 0 ? ` (${rupees(cod.advance)} advance)` : ""}`}
+              </span>
             </li>
           </ul>
 
@@ -644,6 +698,30 @@ export default function ProductDetails() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* ====================================
+          MOBILE BUY BAR
+      ==================================== */}
+
+      {product.inStock && (
+        <div className={`sf-buybar${actionsVisible ? "" : " is-shown"}`} inert={actionsVisible}>
+          <div className="sf-buybar-price">
+            <strong>{rupees(upiPercent > 0 ? upiPriceFor(product.price, upiPercent) : product.price)}</strong>
+
+            {upiPercent > 0 ? (
+              <s>{rupees(product.price)}</s>
+            ) : (
+              product.compareAtPrice > product.price && <s>{rupees(product.compareAtPrice)}</s>
+            )}
+
+            {upiPercent > 0 && <small>with UPI · {upiPercent}% off</small>}
+          </div>
+
+          <button type="button" className="sf-btn" onClick={() => addToCart(true)}>
+            Buy now
+          </button>
+        </div>
       )}
     </div>
   );

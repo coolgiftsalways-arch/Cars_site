@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Banknote, Smartphone } from "lucide-react";
+import { Banknote, Lock, Smartphone } from "lucide-react";
 import { api } from "../../api/client";
 import { useCart } from "../../context/CartContext";
 import { randomKey, rupees } from "../../utils/format";
 import { trackInitiateCheckout } from "../../utils/metaPixel";
 import { CouponBox, Summary } from "./Cart";
 import useQuote from "./useQuote";
+import { BUSINESS } from "../../data/business";
 import "../../Style/Shop.css";
 
 const SAVED_KEY = "ag_checkout_details";
@@ -200,12 +201,13 @@ export default function Checkout() {
                     <input type="radio" name="method" value="upi" checked={method === "upi"} onChange={() => setMethod("upi")} />
                     <Smartphone size={22} />
                     <span>
+                      {cod.enabled && <span className="sf-method-kicker">Recommended</span>}
                       <strong>
                         Pay by UPI — {rupees(upi.total)}
                         {upi.discount > 0 && <em className="sf-method-tag">{upi.discountPercent}% OFF · save {rupees(upi.discount)}</em>}
                       </strong>
                       <small>
-                        UPI, cards, netbanking via Razorpay · delivery in {upi.delivery.minDays}–{upi.delivery.maxDays} days
+                        Google Pay, PhonePe, Paytm or any UPI app · delivery in {upi.delivery.minDays}–{upi.delivery.maxDays} days
                       </small>
                     </span>
                   </label>
@@ -222,6 +224,12 @@ export default function Checkout() {
                           : "Pay in cash when it arrives"}
                         {cod.discountPercent > 0 && ` · ${cod.discountPercent}% off`} · delivery in {cod.delivery.minDays}–{cod.delivery.maxDays} days
                       </small>
+                      {upi.enabled && cod.total > upi.total && (
+                        <small className="sf-method-cost">
+                          {rupees(cod.total - upi.total)} more than UPI
+                          {cod.delivery.maxDays > upi.delivery.maxDays && " · slower delivery"}
+                        </small>
+                      )}
                     </span>
                   </label>
                 )}
@@ -269,6 +277,12 @@ export default function Checkout() {
                   ? `Pay ${rupees(cod.payNow)} & place order`
                   : "Place order"}
           </button>
+          {method === "upi" && <p className="sf-pay-note">Next: pick Google Pay, PhonePe or any UPI app.</p>}
+          <p className="sf-pay-trust">
+            <Lock size={14} />
+            {method === "cod" && !cod?.advance ? "Pay in cash when it arrives" : "Secure payment by Razorpay"} ·{" "}
+            {BUSINESS.returnDays}-day returns · {BUSINESS.warrantyMonths}-month warranty
+          </p>
           <Link to="/cart" className="sf-link-inline sf-center">
             Back to cart
           </Link>

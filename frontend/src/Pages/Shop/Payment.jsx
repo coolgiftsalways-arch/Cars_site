@@ -11,6 +11,11 @@ import "../../Style/Shop.css";
 
 const POLL_MS = 3000;
 
+// Phones skip this screen: the shopper goes straight to Razorpay to pick a UPI
+// app, and Razorpay sends them back to the order result page afterwards.
+const PHONE_QUERY = "(max-width: 600px)";
+const isPhone = () => typeof window !== "undefined" && Boolean(window.matchMedia?.(PHONE_QUERY).matches);
+
 function useCountdown(expiresAt) {
   const [now, setNow] = useState(() => Date.now());
 
@@ -35,7 +40,8 @@ export default function Payment() {
   const { clear } = useCart();
 
   const [info, setInfo] = useState(location.state || null);
-  const [qr, setQr] = useState("");
+  const [qr, setQr] = useState({ url: "", image: "" });
+  const [phone] = useState(isPhone);
   const [error, setError] = useState("");
   const [leaving, setLeaving] = useState(false);
 
@@ -95,16 +101,14 @@ export default function Payment() {
     };
   }, [orderId, navigate, clear]);
 
-  // Generate QR code for desktop.
+  // Generate QR code for desktop (phones go to Razorpay instead).
   useEffect(() => {
-    if (!info?.paymentUrl) {
-      setQr("");
-      return;
-    }
+    const url = info?.paymentUrl;
+    if (!url || phone) return undefined;
 
     let cancelled = false;
 
-    QRCode.toDataURL(info.paymentUrl, {
+    QRCode.toDataURL(url, {
       width: 280,
       margin: 1,
       color: {
@@ -112,17 +116,36 @@ export default function Payment() {
         light: "#ffffff",
       },
     })
-      .then((url) => {
-        if (!cancelled) setQr(url);
+      .then((image) => {
+        if (!cancelled) setQr({ url, image });
       })
       .catch(() => {
-        if (!cancelled) setQr("");
+        if (!cancelled) setQr({ url, image: "" });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [info?.paymentUrl]);
+  }, [info?.paymentUrl, phone]);
+
+  const qrImage = qr.url === info?.paymentUrl ? qr.image : "";
+
+  // Phones: open Razorpay right away, once per order, so the back button
+  // returns to this page (with its Pay button) instead of looping.
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    const url = location.state?.paymentUrl;
+    if (!phone || !url || autoOpened.current) return;
+    const key = `ag_pay_opened_${orderId}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      return; // no storage: keep the Pay button rather than risk a loop
+    }
+    autoOpened.current = true;
+    window.location.assign(url);
+  }, [phone, location.state, orderId]);
 
   // Change order details or payment method.
   const changeDetails = async () => {
@@ -193,9 +216,9 @@ export default function Payment() {
             <div className="sf-qr-section">
 
               <div className="sf-qr">
-                {qr ? (
+                {qrImage ? (
                   <img
-                    src={qr}
+                    src={qrImage}
                     alt="Scan to pay with any UPI app"
                     loading="lazy"
                     width="240"
@@ -216,11 +239,11 @@ export default function Payment() {
             <a
               className="sf-btn sf-btn-block"
               href={info.paymentUrl}
-              target="_blank"
+              target={phone ? undefined : "_blank"}
               rel="noopener noreferrer"
             >
               Pay now
-              <ExternalLink size={16} />
+              {!phone && <ExternalLink size={16} />}
             </a>
 
           </>
