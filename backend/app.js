@@ -16,6 +16,7 @@ import { errorHandler, notFoundHandler } from "./middleware/errorMiddleware.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
 import { UPLOAD_DIR } from "./middleware/uploadMiddleware.js";
 import abandonedCartRoutes from "./routes/abandonedCartRoutes.js";
+import newsletterRoutes from "./routes/newsletterRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import couponRoutes from "./routes/couponRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
@@ -99,6 +100,7 @@ export function createApp() {
   app.use("/api/settings", settingsRoutes);
   app.use("/api/payments", paymentRoutes);
   app.use("/api/carts", abandonedCartRoutes);
+  app.use("/api/newsletter", newsletterRoutes);
   app.use("/api", notFoundHandler);
 
   app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", fallthrough: false }));

@@ -11,6 +11,11 @@ export function track(event, params = {}, options) {
   }
 }
 
+// Someone joined the offers list (footer signup).
+export function trackLead(source = "Newsletter") {
+  track("Lead", { content_name: source, value: 0 });
+}
+
 const idOf = (product) => String(product?.slug || product?.id || "");
 
 export function trackViewContent(product) {

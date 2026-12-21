@@ -1584,68 +1584,81 @@
   vertical-align: -2px;
 }
 
+/* Shown on every screen size while the main Buy buttons are scrolled out of view. */
 .sf-buybar {
-  display: none;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--sf-line-strong);
+  background: rgba(8, 9, 7, 0.96);
+  backdrop-filter: blur(10px);
+  transform: translateY(110%);
+  transition: transform 0.25s ease;
 }
 
-@media (max-width: 860px) {
-  .sf-buybar {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 900;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--sf-line-strong);
-    background: rgba(8, 9, 7, 0.96);
-    backdrop-filter: blur(10px);
-    transform: translateY(110%);
-    transition: transform 0.25s ease;
-  }
+.sf-buybar.is-shown {
+  transform: none;
+}
 
-  .sf-buybar.is-shown {
-    transform: none;
+.sf-buybar-price {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: start;
+  column-gap: 8px;
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--sf-text);
+}
+
+.sf-buybar-price strong {
+  font-size: 22px;
+}
+
+.sf-buybar-price s {
+  color: var(--sf-muted);
+  font-size: 14px;
+}
+
+.sf-buybar-price small {
+  grid-column: 1 / -1;
+  color: var(--sf-lime);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sf-buybar .sf-btn {
+  flex: none;
+  min-width: 140px;
+  min-height: 48px;
+}
+
+/* Room for the bar so it never covers the end of the page. */
+body:has(.sf-buybar) {
+  padding-bottom: 76px;
+}
+
+@media (min-width: 861px) {
+  .sf-buybar {
+    justify-content: flex-end;
+    gap: 28px;
+    padding-left: max(16px, calc((100% - 1240px) / 2));
+    padding-right: max(16px, calc((100% - 1240px) / 2));
   }
 
   .sf-buybar-price {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: baseline;
-    justify-content: start;
-    column-gap: 8px;
-    font-family: 'Space Grotesk', sans-serif;
-    color: var(--sf-text);
-  }
-
-  .sf-buybar-price strong {
-    font-size: 22px;
-  }
-
-  .sf-buybar-price s {
-    color: var(--sf-muted);
-    font-size: 14px;
+    grid-template-columns: auto auto auto;
+    column-gap: 10px;
   }
 
   .sf-buybar-price small {
-    grid-column: 1 / -1;
-    color: var(--sf-lime);
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  .sf-buybar .sf-btn {
-    flex: none;
-    min-width: 140px;
-    min-height: 48px;
-  }
-
-  /* Room for the bar so it never covers the end of the page. */
-  body:has(.sf-buybar) {
-    padding-bottom: 76px;
+    grid-column: auto;
   }
 }
 
@@ -1699,5 +1712,189 @@
   .sf-thumbs button {
     flex-basis: 56px;
     height: 56px;
+  }
+}
+
+/* =====================================
+   PRODUCT PAGE: UPI vs CASH ON DELIVERY CARDS
+===================================== */
+
+.sf-price-alt .sf-save {
+  color: var(--sf-lime);
+}
+
+.sf-paycards-wrap {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 18px;
+}
+
+.sf-paycards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sf-paycard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  border: 1.5px solid var(--sf-line-strong);
+  border-radius: 16px;
+  background: var(--sf-panel);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sf-paycard:hover {
+  border-color: rgba(183, 243, 74, 0.5);
+}
+
+.sf-paycard.active {
+  border-color: var(--sf-lime);
+  background: linear-gradient(180deg, rgba(183, 243, 74, 0.12), rgba(183, 243, 74, 0.03));
+  box-shadow: 0 10px 30px -18px rgba(183, 243, 74, 0.7);
+}
+
+.sf-paycard input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sf-paycard:has(input:focus-visible) {
+  outline: 2px solid var(--sf-lime);
+  outline-offset: 2px;
+}
+
+.sf-paycard-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sf-paycard-head svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: var(--sf-lime);
+}
+
+.sf-paycard-head strong {
+  color: var(--sf-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sf-paycard-dot {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--sf-line-strong);
+  border-radius: 50%;
+}
+
+.sf-paycard.active .sf-paycard-dot {
+  border-color: var(--sf-lime);
+}
+
+.sf-paycard.active .sf-paycard-dot::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sf-lime);
+}
+
+.sf-paycard-badge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--sf-lime);
+  color: var(--sf-lime-ink);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sf-paycard-price {
+  color: var(--sf-text);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.sf-paycard small {
+  color: var(--sf-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.sf-paycards-note,
+.sf-paycards-ship {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.sf-paycards-note {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 200, 87, 0.1);
+  color: #ffe2a3;
+  font-weight: 600;
+}
+
+.sf-paycards-note strong {
+  color: var(--sf-amber);
+}
+
+.sf-paycards-ship {
+  color: var(--sf-text);
+  font-weight: 600;
+}
+
+.sf-paycards-note svg,
+.sf-paycards-ship svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.sf-paycards-note svg {
+  color: var(--sf-amber);
+}
+
+.sf-paycards-ship svg {
+  color: var(--sf-lime);
+}
+
+@media (max-width: 380px) {
+  .sf-paycard {
+    padding: 12px 10px;
+  }
+
+  .sf-paycard-head strong {
+    font-size: 13px;
+  }
+
+  .sf-paycard-price {
+    font-size: 21px;
+  }
+
+  .sf-paycard small {
+    font-size: 11.5px;
   }
 }

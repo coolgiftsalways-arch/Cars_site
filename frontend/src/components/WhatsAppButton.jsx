@@ -41,7 +41,10 @@ export default function WhatsAppButton() {
   return (
     <a className="wa-float" href={href} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp">
       <WhatsAppIcon />
-      <span>Chat with us</span>
+      <span className="wa-float-text">
+        <small>Need help?</small>
+        <strong>Chat with us</strong>
+      </span>
     </a>
   );
 }

@@ -14,6 +14,7 @@ import {
   FolderTree,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   Package,
   Settings as SettingsIcon,
@@ -40,6 +41,7 @@ import Coupons from "./Coupons";
 import Customers from "./Customers";
 import Reviews from "./Reviews";
 import AbandonedCarts from "./AbandonedCarts";
+import Subscribers from "./Subscribers";
 import StoreSettings from "./Settings";
 
 import { formatDate, rupees } from "../utils/format";
@@ -71,6 +73,7 @@ const NAV = [
   },
   { to: "/admin/categories", label: "Categories", icon: FolderTree },
   { to: "/admin/customers", label: "Customers", icon: Users },
+  { to: "/admin/subscribers", label: "Subscribers", icon: Mail },
   { to: "/admin/reviews", label: "Reviews", icon: Star },
   { to: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
@@ -454,6 +457,8 @@ function AdminLayout() {
             <Route path="reviews" element={<Reviews />} />
 
             <Route path="abandoned" element={<AbandonedCarts />} />
+
+            <Route path="subscribers" element={<Subscribers />} />
 
             <Route path="settings" element={<StoreSettings />} />
 

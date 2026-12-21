@@ -1,0 +1,350 @@
+/* =========================================
+   CHRISTMAS & NEW YEAR DECORATIONS (home page)
+   Switched on and off in src/utils/festive.js
+========================================= */
+
+/* ---------- snowfall ---------- */
+
+.xmas-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xmas-snow span {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px 1px rgba(255, 255, 255, 0.9);
+  animation-name: xmas-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes xmas-fall {
+  0% {
+    transform: translate3d(0, -12px, 0);
+  }
+
+  50% {
+    transform: translate3d(var(--drift, 0), 50vh, 0);
+  }
+
+  100% {
+    transform: translate3d(0, 105vh, 0);
+  }
+}
+
+/* ---------- holiday lights ---------- */
+
+.xmas-lights {
+  position: relative;
+  height: 34px;
+  color: rgba(245, 245, 239, 0.28);
+  pointer-events: none;
+}
+
+.xmas-lights-wire {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 26px;
+}
+
+.xmas-bulbs {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-around;
+}
+
+.xmas-bulb {
+  position: relative;
+  width: 9px;
+  height: 14px;
+  margin-top: 9px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  animation: xmas-twinkle 2.1s ease-in-out infinite;
+}
+
+.xmas-bulb:nth-child(2n) {
+  margin-top: 16px;
+}
+
+.xmas-bulb:nth-child(5n + 3) {
+  margin-top: 13px;
+}
+
+.xmas-bulb::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 6px;
+  height: 5px;
+  border-radius: 1px;
+  background: #4a4f45;
+  transform: translateX(-50%);
+}
+
+.xmas-bulb-red {
+  --bulb: #ff4d43;
+}
+
+.xmas-bulb-gold {
+  --bulb: #ffd25e;
+}
+
+.xmas-bulb-green {
+  --bulb: #36d17a;
+}
+
+.xmas-bulb-lime {
+  --bulb: #b7f34a;
+}
+
+.xmas-bulb {
+  background: var(--bulb);
+  box-shadow: 0 0 10px 2px var(--bulb);
+}
+
+@keyframes xmas-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 12px 3px var(--bulb);
+  }
+
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 3px 0 var(--bulb);
+  }
+}
+
+/* Lights along the top of the home products section */
+.ag-products-section.is-festive {
+  position: relative;
+}
+
+.ag-products-section > .xmas-lights-top {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  right: 0;
+  max-width: none;
+  margin: 0;
+}
+
+/* ---------- hero kicker ---------- */
+
+.hero-kicker.is-festive svg {
+  width: 15px;
+  height: 15px;
+  color: #36d17a;
+  filter: drop-shadow(0 0 6px rgba(54, 209, 122, 0.7));
+}
+
+.hero-kicker.is-festive b {
+  color: #ff6a5f;
+  font-weight: 500;
+}
+
+/* ---------- gift banner ---------- */
+
+.xmas-banner {
+  position: relative;
+  overflow: hidden;
+  padding: 0 7%;
+  background:
+    radial-gradient(60% 120% at 0% 100%, rgba(232, 67, 58, 0.22), transparent 60%),
+    radial-gradient(50% 120% at 100% 0%, rgba(47, 179, 107, 0.2), transparent 60%),
+    #0b0d0a;
+  border-bottom: 1px solid #20251e;
+}
+
+.xmas-banner .xmas-lights {
+  margin: 0 -8%;
+}
+
+.xmas-banner-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 46px 0 58px;
+}
+
+.xmas-banner-text {
+  max-width: 720px;
+}
+
+.xmas-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 106, 95, 0.4);
+  border-radius: 999px;
+  background: rgba(232, 67, 58, 0.12);
+  color: #ffb3ab;
+  font-family: 'DM Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 2px;
+}
+
+.xmas-eyebrow svg {
+  width: 14px;
+  height: 14px;
+  color: #ff6a5f;
+}
+
+.xmas-banner h2 {
+  margin: 18px 0 12px;
+  color: #f5f5ef;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(32px, 4.4vw, 58px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -2.5px;
+}
+
+.xmas-banner h2 span {
+  color: var(--home-lime, #b7f34a);
+}
+
+.xmas-banner p {
+  margin: 0;
+  color: rgba(245, 245, 239, 0.66);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.xmas-banner-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xmas-banner-offers li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(245, 245, 239, 0.07);
+  color: #f5f5ef;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.xmas-banner-offers li:first-child {
+  background: var(--home-lime, #b7f34a);
+  color: #0a0b09;
+}
+
+.ag-home .xmas-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 17px 26px;
+  border-radius: 999px;
+  background: #e8433a;
+  color: #fff;
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1.6px;
+  box-shadow: 0 12px 30px -12px rgba(232, 67, 58, 0.8);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.ag-home .xmas-cta:hover {
+  background: #ff554b;
+  transform: translateY(-2px);
+}
+
+.xmas-baubles {
+  position: absolute;
+  top: 18px;
+  right: 3%;
+  z-index: 1;
+  width: 150px;
+  height: auto;
+  opacity: 0.9;
+  transform-origin: top center;
+  animation: xmas-sway 5s ease-in-out infinite;
+}
+
+@keyframes xmas-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@media (min-width: 1101px) {
+  /* keep the button clear of the baubles */
+  .xmas-banner-inner {
+    padding-right: 150px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .xmas-baubles {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .xmas-banner-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 34px 0 42px;
+  }
+
+  .xmas-banner h2 {
+    letter-spacing: -1.5px;
+  }
+
+  .ag-home .xmas-cta {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .xmas-lights {
+    height: 30px;
+  }
+
+  /* fewer bulbs on small screens */
+  .xmas-bulb:nth-child(n + 15) {
+    display: none;
+  }
+
+  .xmas-snow span:nth-child(n + 24) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow {
+    display: none;
+  }
+
+  .xmas-bulb,
+  .xmas-baubles {
+    animation: none;
+  }
+}

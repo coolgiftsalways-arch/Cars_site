@@ -87,6 +87,12 @@ export const PAGES = {
     changefreq: "yearly",
     priority: "0.3",
   },
+  "/cancellation-policy": {
+    title: "Cancellation Policy",
+    description: `How to cancel an order at ${storeName()}, and how refunds for cancelled orders work.`,
+    changefreq: "yearly",
+    priority: "0.3",
+  },
 };
 
 // Pages that exist in the React app but must not be indexed (checkout, cart, order pages).
@@ -95,7 +101,7 @@ const PRIVATE_PATHS = /^\/(cart|checkout|track-order|order-success|order-failed|
 // Paths the React app knows. Anything else gets a real 404 status.
 const KNOWN_PATHS = [
   /^\/$/,
-  /^\/(bikes|cars|cycles|shop|about|contact|faqs|privacy-policy|terms|shipping-policy|returns-refunds|cart|checkout|track-order|order-success|order-failed)\/?$/,
+  /^\/(bikes|cars|cycles|shop|about|contact|faqs|privacy-policy|terms|shipping-policy|returns-refunds|cancellation-policy|cart|checkout|track-order|order-success|order-failed)\/?$/,
   /^\/product\/[^/]+\/?$/,
   /^\/pay\/[^/]+\/?$/,
   /^\/admin(\/.*)?$/,

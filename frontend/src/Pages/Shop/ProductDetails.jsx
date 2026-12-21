@@ -25,6 +25,9 @@ import { WhatsAppAsk } from "../../components/WhatsAppButton";
 import { BUSINESS } from "../../data/business";
 import { trackViewContent } from "../../utils/metaPixel";
 import usePageMeta from "../../hooks/usePageMeta";
+import PriceCards from "./PriceCards";
+import { payOptions } from "../../utils/payOptions";
+import { getPayChoice, setPayChoice } from "../../utils/payChoice";
 
 // ==========================================
 // PRODUCT REVIEWS
@@ -302,6 +305,12 @@ export default function ProductDetails() {
   const upiPercent = upiPercentOf(config);
   const upiDelivery = config?.payment?.upi?.delivery;
   const cod = config?.payment?.cod;
+  // UPI or Cash on Delivery card picked on this page (checkout starts with it).
+  const [payChoice, choosePay] = useState(() => getPayChoice() || "upi");
+  const pickPay = (method) => {
+    choosePay(method);
+    setPayChoice(method);
+  };
 
   // Phones: a Buy bar stays at the bottom of the screen while the main
   // Buy buttons are scrolled out of view.
@@ -363,6 +372,11 @@ export default function ProductDetails() {
 
   const maxQuantity = Math.max(1, Math.min(10, product.stock));
 
+  // UPI and Cash on Delivery prices; the cards show when both are on.
+  const pay = payOptions(product, config);
+  const showCards = Boolean(pay.upi && pay.cod);
+  const chosen = showCards ? pay[payChoice] || pay.upi : null;
+
   // ========================================
   // ADD TO CART
   // ========================================
@@ -374,6 +388,7 @@ export default function ProductDetails() {
     });
 
     if (buyNow) {
+      if (showCards) setPayChoice(payChoice);
       return navigate("/checkout");
     }
 
@@ -491,7 +506,30 @@ export default function ProductDetails() {
 
           {/* PRICE: the UPI price leads when there is a UPI discount */}
 
-          {upiPercent > 0 ? (
+          {showCards ? (
+            <>
+              <div className="sf-price-upi">
+                <div className="sf-price sf-price-lg">
+                  {rupees(pay.upi.price)}
+
+                  {pay.mrp > pay.upi.price && <s>MRP {rupees(pay.mrp)}</s>}
+                </div>
+
+                {pay.upi.savePercent > 0 && <span className="sf-price-tag">{pay.upi.savePercent}% off</span>}
+              </div>
+
+              <p className="sf-price-alt">
+                {pay.upi.save > 0 && (
+                  <>
+                    You save <strong className="sf-save">{rupees(pay.upi.save)}</strong> when you pay by UPI ·{" "}
+                  </>
+                )}
+                Inclusive of all taxes
+              </p>
+
+              <PriceCards options={pay} choice={payChoice} onChoose={pickPay} />
+            </>
+          ) : upiPercent > 0 ? (
             <>
               <div className="sf-price-upi">
                 <div className="sf-price sf-price-lg">
@@ -521,9 +559,6 @@ export default function ProductDetails() {
             </div>
           )}
 
-          {product.shortDescription && (
-            <p className="sf-lead">{product.shortDescription}</p>
-          )}
 
           {/* COLOUR SELECTION */}
 
@@ -615,12 +650,17 @@ export default function ProductDetails() {
 
           <WhatsAppAsk />
 
+          {/* Short description under the buy buttons, so they stay near the top */}
+          {product.shortDescription && (
+            <p className="sf-lead">{product.shortDescription}</p>
+          )}
+
           {/* ==================================
               CUSTOMER BENEFITS
           ================================== */}
 
           <ul className="sf-perks">
-            {upiPercent > 0 && (
+            {upiPercent > 0 && !showCards && (
               <li className="sf-perk-upi">
                 <Zap size={19} />
                 <span>
@@ -709,17 +749,29 @@ export default function ProductDetails() {
 
       {product.inStock && (
         <div className={`sf-buybar${actionsVisible ? "" : " is-shown"}`} inert={actionsVisible}>
-          <div className="sf-buybar-price">
-            <strong>{rupees(upiPercent > 0 ? upiPriceFor(product.price, upiPercent) : product.price)}</strong>
+          {chosen ? (
+            <div className="sf-buybar-price">
+              <strong>{rupees(chosen.price)}</strong>
 
-            {upiPercent > 0 ? (
-              <s>{rupees(product.price)}</s>
-            ) : (
-              product.compareAtPrice > product.price && <s>{rupees(product.compareAtPrice)}</s>
-            )}
+              {pay.mrp > chosen.price && <s>{rupees(pay.mrp)}</s>}
 
-            {upiPercent > 0 && <small>with UPI · {upiPercent}% off</small>}
-          </div>
+              <small>
+                {payChoice === "cod" ? "Cash on Delivery" : `with UPI${pay.upi.percent > 0 ? ` · ${pay.upi.percent}% off` : ""}`}
+              </small>
+            </div>
+          ) : (
+            <div className="sf-buybar-price">
+              <strong>{rupees(upiPercent > 0 ? upiPriceFor(product.price, upiPercent) : product.price)}</strong>
+
+              {upiPercent > 0 ? (
+                <s>{rupees(product.price)}</s>
+              ) : (
+                product.compareAtPrice > product.price && <s>{rupees(product.compareAtPrice)}</s>
+              )}
+
+              {upiPercent > 0 && <small>with UPI · {upiPercent}% off</small>}
+            </div>
+          )}
 
           <button type="button" className="sf-btn" onClick={() => addToCart(true)}>
             Buy now

@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-import { ArrowDownRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, TreePine } from "lucide-react";
 
 import useStoreConfig, { upiPercentOf } from "../hooks/useStoreConfig";
 
 import "../Style/Hero.css";
+import { FESTIVE, GREETING } from "../utils/festive";
+import { Snowfall } from "../components/Festive";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -113,14 +115,23 @@ export default function Hero() {
 
         <div className="hero-grain" />
 
+        {FESTIVE && <Snowfall />}
+
         <div className="hero-layout">
           {/* LEFT CONTENT */}
 
           <div className="hero-copy-column">
-            <div className="hero-kicker">
-              <span className="kicker-dot" />
-              THE NEXT GEAR OF EVERYDAY
-            </div>
+            {FESTIVE ? (
+              <div className="hero-kicker is-festive">
+                <TreePine aria-hidden="true" />
+                {GREETING.toUpperCase()} <b aria-hidden="true">✦</b> GIFTS FOR EVERY RIDER
+              </div>
+            ) : (
+              <div className="hero-kicker">
+                <span className="kicker-dot" />
+                THE NEXT GEAR OF EVERYDAY
+              </div>
+            )}
 
             <h1 className="hero-title">
               <span className="hero-title-line">MOVE</span>

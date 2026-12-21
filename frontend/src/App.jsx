@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -24,7 +24,7 @@ import TrackOrder from "./Pages/TrackOrder";
 import NotFound from "./Pages/Shop/NotFound";
 
 // Policy, help and contact pages
-import { Contact, Faqs, PrivacyPolicy, ReturnsRefunds, ShippingPolicy, Terms } from "./Pages/Legal";
+import { CancellationPolicy, Contact, Faqs, PrivacyPolicy, ReturnsRefunds, ShippingPolicy, Terms } from "./Pages/Legal";
 import { setPageMeta } from "./hooks/usePageMeta";
 
 // The admin panel loads only when someone opens /admin, so shoppers don't download it.
@@ -36,10 +36,26 @@ import "./index.css";
 // SCROLL TO TOP ON PAGE CHANGE
 // ==========================================
 
+// The old footer linked to "/#privacy", "/#terms"… Visitors with those links
+// (bookmarks, old shares) land on the real page instead.
+const LEGACY_FOOTER_LINKS = {
+  "#privacy": "/privacy-policy",
+  "#terms": "/terms",
+  "#returns": "/returns-refunds",
+  "#shipping": "/shipping-policy",
+  "#faqs": "/faqs",
+  "#contact": "/contact",
+};
+
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
+    if (pathname === "/" && LEGACY_FOOTER_LINKS[hash]) {
+      navigate(LEGACY_FOOTER_LINKS[hash], { replace: true });
+      return;
+    }
     setPageMeta(); // default title and description; each page sets its own after this
     const target = hash ? document.getElementById(hash.slice(1)) : null;
 
@@ -52,7 +68,7 @@ function ScrollToTop() {
         behavior: "instant",
       });
     }
-  }, [pathname, hash]);
+  }, [pathname, hash, navigate]);
 
   return null;
 }
@@ -101,6 +117,8 @@ function Storefront() {
           <Route path="/shipping-policy" element={<ShippingPolicy />} />
 
           <Route path="/returns-refunds" element={<ReturnsRefunds />} />
+
+          <Route path="/cancellation-policy" element={<CancellationPolicy />} />
 
           {/* LEGACY VEHICLE ROUTES */}
 

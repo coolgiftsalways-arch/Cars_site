@@ -9,6 +9,7 @@ import { CouponBox, Summary } from "./Cart";
 import useQuote from "./useQuote";
 import { BUSINESS } from "../../data/business";
 import { stateForPin } from "../../utils/pinState";
+import { getPayChoice, setPayChoice } from "../../utils/payChoice";
 import "../../Style/Shop.css";
 
 const SAVED_KEY = "ag_checkout_details";
@@ -29,7 +30,12 @@ export default function Checkout() {
   const { quote, error: quoteError, loading } = useQuote();
   const [config, setConfig] = useState(null);
   const [form, setForm] = useState(() => ({ ...EMPTY, ...(loadSaved() || {}) }));
-  const [chosenMethod, setMethod] = useState("");
+  // Starts with the card picked on the product page (UPI or Cash on Delivery), if any.
+  const [chosenMethod, chooseMethod] = useState(getPayChoice);
+  const setMethod = (value) => {
+    chooseMethod(value);
+    setPayChoice(value);
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const autoState = useRef("");
@@ -64,7 +70,8 @@ export default function Checkout() {
 
   // Until the shopper picks one, default to the first available method (online first).
   const method =
-    chosenMethod || (quote?.options.upi.enabled ? "upi" : quote?.options.cod.enabled ? "cod" : "");
+    (quote?.options[chosenMethod]?.enabled && chosenMethod) ||
+    (quote?.options.upi.enabled ? "upi" : quote?.options.cod.enabled ? "cod" : "");
 
   // Meta Pixel: InitiateCheckout once, when the prices are known.
   const checkoutTracked = useRef(false);

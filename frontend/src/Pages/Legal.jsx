@@ -2,6 +2,7 @@
 // store settings, so these pages always match what checkout charges.
 import { Link } from "react-router-dom";
 import useStoreConfig from "../hooks/useStoreConfig";
+import useContact from "../hooks/useContact";
 import usePageMeta from "../hooks/usePageMeta";
 import { BUSINESS } from "../data/business";
 import { rupees } from "../utils/format";
@@ -10,6 +11,7 @@ import "../Style/Legal.css";
 const POLICY_LINKS = [
   ["/shipping-policy", "Shipping Policy"],
   ["/returns-refunds", "Returns & Refunds"],
+  ["/cancellation-policy", "Cancellation Policy"],
   ["/privacy-policy", "Privacy Policy"],
   ["/terms", "Terms & Conditions"],
   ["/faqs", "FAQs"],
@@ -70,19 +72,6 @@ function Section({ heading, children }) {
   );
 }
 
-// Contact details: what is saved in Admin → Settings, else data/business.js.
-const whatsappText = (digits) => (/^91\d{10}$/.test(digits) ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}` : `+${digits}`);
-
-function useContact() {
-  const support = useStoreConfig()?.support || {};
-  const whatsapp = support.whatsapp || BUSINESS.whatsapp;
-  return {
-    email: support.email || BUSINESS.email,
-    whatsapp,
-    whatsappText: whatsapp === BUSINESS.whatsapp ? BUSINESS.phone : whatsappText(whatsapp),
-  };
-}
-
 function ContactLines() {
   const contact = useContact();
   return (
@@ -109,7 +98,8 @@ export function PrivacyPolicy() {
         <p>
           When you place an order or contact us we collect your name, mobile number, email address, delivery address and
           the items you order. When you browse, the site stores technical information such as your browser type and the
-          pages you visit, and cookies that help us measure our advertising.
+          pages you visit, and cookies that help us measure our advertising. If you join our offers list at the bottom of
+          the site, we collect the email address you enter.
         </p>
         <p>We do not store your card or UPI details. Online payments are handled by our payment partner, Razorpay.</p>
       </Section>
@@ -118,6 +108,10 @@ export function PrivacyPolicy() {
         <ul className="legal-list">
           <li>To take, pack, ship and track your order, and to send order updates on WhatsApp, SMS or email.</li>
           <li>To answer questions and handle returns, refunds and warranty claims.</li>
+          <li>
+            To send offers and new arrivals, only if you joined our offers list. Reply to any of these emails or contact
+            us and we will remove you.
+          </li>
           <li>To prevent fraud and misuse.</li>
           <li>To understand which products and ads work, and to improve the store.</li>
         </ul>
@@ -127,7 +121,8 @@ export function PrivacyPolicy() {
         <p>
           We use the Meta Pixel and the Meta Conversions API to measure our ads on Facebook and Instagram. When you place
           an order we tell Meta about the purchase, including the order value. Your contact details are sent only in
-          hashed form (scrambled, one-way), so Meta does not receive them in readable form.
+          hashed form (scrambled, one-way), so Meta does not receive them in readable form. When you join our offers list
+          we tell Meta that someone signed up, without your email address.
         </p>
         <p>You can turn off cookies in your browser settings, and manage ad preferences in your Facebook or Instagram account.</p>
       </Section>
@@ -355,7 +350,7 @@ export function ReturnsRefunds() {
         <p>
           Before the order is dispatched, message us on WhatsApp with your order number and we will cancel it and refund any
           payment. Once an order has shipped it cannot be cancelled, but you can refuse delivery or return the item under
-          the terms above.
+          the terms above. See our <Link to="/cancellation-policy">Cancellation Policy</Link> for details.
         </p>
       </Section>
 
@@ -364,6 +359,70 @@ export function ReturnsRefunds() {
           Warranty claims follow the warranty in our <Link to="/terms">Terms & Conditions</Link>. Contact us with your order
           number to start a claim.
         </p>
+      </Section>
+
+      <Section heading="Contact">
+        <ContactLines />
+      </Section>
+    </LegalPage>
+  );
+}
+
+export function CancellationPolicy() {
+  const config = useStoreConfig();
+  const windowMinutes = config?.payment?.upi?.windowMinutes;
+  const cod = config?.payment?.cod;
+  const contact = useContact();
+
+  return (
+    <LegalPage
+      title="Cancellation Policy"
+      description={`How to cancel an order at ${BUSINESS.brand}, and how refunds for cancelled orders work.`}
+    >
+      <Section heading="Cancelling before dispatch">
+        <p>
+          You can cancel any order until it is dispatched. Message us on{" "}
+          <a href={`https://wa.me/${contact.whatsapp}`}>WhatsApp</a> or email{" "}
+          <a href={`mailto:${contact.email}`}>{contact.email}</a> with your order number, and we will confirm the
+          cancellation.
+        </p>
+      </Section>
+
+      <Section heading="Refunds for cancelled orders">
+        <ul className="legal-list">
+          <li>
+            Paid online (UPI or card): the full amount goes back to the same UPI or card within {BUSINESS.refundDays}{" "}
+            working days of the cancellation.
+          </li>
+          {cod?.enabled && (
+            <li>
+              Cash on Delivery: nothing to refund{cod.advance > 0 ? ", except the advance you paid online, which is refunded the same way" : ""}.
+            </li>
+          )}
+          <li>Your bank may take a few extra days to show the money.</li>
+        </ul>
+      </Section>
+
+      <Section heading="After dispatch">
+        <p>
+          Once an order has been dispatched it can no longer be cancelled. You can refuse the delivery, or return the item
+          after delivery under our <Link to="/returns-refunds">Returns & Refunds</Link> policy.
+        </p>
+      </Section>
+
+      <Section heading="Orders we cancel">
+        <ul className="legal-list">
+          {windowMinutes > 0 && (
+            <li>
+              If an online payment is not completed within {windowMinutes} minutes, the order is cancelled automatically and
+              nothing is charged.
+            </li>
+          )}
+          <li>
+            We may cancel an order if an item is out of stock, its price was shown wrongly, or we cannot deliver to your
+            pincode. We will tell you, and refund anything you paid in full.
+          </li>
+        </ul>
       </Section>
 
       <Section heading="Contact">
@@ -468,7 +527,12 @@ export function Faqs() {
     },
     {
       q: "Can I cancel my order?",
-      a: "Yes, before it has been dispatched. Message us on WhatsApp with your order number.",
+      a: (
+        <>
+          Yes, before it has been dispatched. Message us on WhatsApp with your order number. See the{" "}
+          <Link to="/cancellation-policy">Cancellation Policy</Link>.
+        </>
+      ),
     },
     {
       q: "How do I reach you?",

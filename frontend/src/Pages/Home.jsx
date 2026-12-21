@@ -12,9 +12,13 @@ import {
   Cpu,
   Watch,
   Sparkles,
+  Gift,
 } from "lucide-react";
 
 import "../Style/Home.css";
+import { FESTIVE } from "../utils/festive";
+import { Baubles, HolidayLights } from "../components/Festive";
+import useStoreConfig, { upiPercentOf } from "../hooks/useStoreConfig";
 
 import { useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
 
@@ -94,6 +98,15 @@ function Home() {
 
   const { addToCart, buyNow } = useShopActions(showMessage);
 
+  // Offers for the Christmas banner, from Admin → Settings.
+  const config = useStoreConfig();
+  const upiPercent = upiPercentOf(config);
+  const giftOffers = [
+    upiPercent > 0 && `Extra ${upiPercent}% off with UPI`,
+    config?.shipping?.fee === 0 && "Free delivery",
+    config?.payment?.cod?.enabled && "Cash on Delivery",
+  ].filter(Boolean);
+
   return (
     <main className="ag-home">
       {/* ======================================
@@ -148,17 +161,25 @@ function Home() {
           02. TRENDING PRODUCTS
       ====================================== */}
 
-      <section className="ag-products-section" id="products">
+      <section className={`ag-products-section${FESTIVE ? " is-festive" : ""}`} id="products">
+        {FESTIVE && <HolidayLights className="xmas-lights-top" count={30} />}
+
         <div className="ag-section-heading">
           <div>
             <span className="ag-eyebrow">
               <span className="ag-eyebrow-line" />
-              HANDPICKED FOR YOU
+              {FESTIVE ? "HANDPICKED FOR THE HOLIDAYS" : "HANDPICKED FOR YOU"}
             </span>
 
-            <h2>
-              TRENDING <span>GADGETS.</span>
-            </h2>
+            {FESTIVE ? (
+              <h2>
+                CHRISTMAS <span>GIFT PICKS.</span>
+              </h2>
+            ) : (
+              <h2>
+                TRENDING <span>GADGETS.</span>
+              </h2>
+            )}
 
             <p>
               Discover innovative products and accessories made for everyday
@@ -221,6 +242,45 @@ function Home() {
           </Link>
         </div>
       </section>
+
+      {/* ======================================
+          CHRISTMAS GIFT BANNER (see utils/festive.js)
+      ====================================== */}
+
+      {FESTIVE && (
+        <section className="xmas-banner" aria-labelledby="xmas-banner-title">
+          <HolidayLights count={34} />
+          <Baubles />
+
+          <div className="xmas-banner-inner">
+            <div className="xmas-banner-text">
+              <span className="xmas-eyebrow">
+                <Gift aria-hidden="true" />
+                CHRISTMAS &amp; NEW YEAR GIFTING
+              </span>
+
+              <h2 id="xmas-banner-title">
+                GIFTS THEY&apos;LL <span>RIDE WITH.</span>
+              </h2>
+
+              <p>Lights, styling and smart gadgets for bikers, drivers and cyclists. Pick a gift, we deliver across India.</p>
+
+              {giftOffers.length > 0 && (
+                <ul className="xmas-banner-offers">
+                  {giftOffers.map((offer) => (
+                    <li key={offer}>{offer}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <Link to="/shop?sort=popular" className="xmas-cta">
+              SHOP GIFTS
+              <ArrowUpRight size={17} />
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* ======================================
           03. SHOPPING BENEFITS

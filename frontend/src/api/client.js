@@ -24,6 +24,27 @@ export const setToken = (token) => {
 // Product images are stored as "/uploads/…" on the backend.
 export const assetUrl = (path) => (!path ? "" : /^https?:\/\//.test(path) ? path : `${API_URL}${path}`);
 
+// Saves a file the API sends back (e.g. a CSV export), with the admin token.
+export async function apiDownload(path, filename, { query } = {}) {
+  const url = new URL(`${API_URL}/api${path}`, window.location.origin);
+  Object.entries(query || {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, value);
+  });
+  const token = getToken();
+  const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(data.message || `Download failed (${response.status})`, response.status, data);
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 export class ApiError extends Error {
   constructor(message, status, data) {
     super(message);
