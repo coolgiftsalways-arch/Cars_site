@@ -197,6 +197,7 @@ export default function Payment() {
                   <img
                     src={qr}
                     alt="Scan to pay with any UPI app"
+                    loading="lazy"
                     width="240"
                     height="240"
                   />

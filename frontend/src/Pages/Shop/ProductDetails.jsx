@@ -21,6 +21,7 @@ import "../../Style/Shop.css";
 
 import UpiPrice from "../../components/UpiPrice";
 import { trackViewContent } from "../../utils/metaPixel";
+import usePageMeta from "../../hooks/usePageMeta";
 
 // ==========================================
 // PRODUCT REVIEWS
@@ -282,6 +283,16 @@ export default function ProductDetails() {
 
       .catch((err) => setError(err.message));
   }, [slug]);
+
+  // The product's own title and description (the server sends the same for link previews).
+  usePageMeta(data?.product?.name, data?.product?.shortDescription || data?.product?.description?.slice(0, 160));
+
+  // Meta Pixel: ViewContent once for each product shown.
+  const productId = data?.product?.id;
+  useEffect(() => {
+    if (data?.product) trackViewContent(data.product);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productId]);
 
   // ========================================
   // LOADING / ERROR

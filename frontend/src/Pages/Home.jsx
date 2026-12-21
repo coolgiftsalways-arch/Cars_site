@@ -305,8 +305,9 @@ function Home() {
 
         <div className="ag-tech-banner-visual">
           <img
-            src="/about-hero.png"
+            src="/about-hero.webp"
             alt="AutoGadgete innovative gadget collection"
+            loading="lazy"
           />
         </div>
       </section>

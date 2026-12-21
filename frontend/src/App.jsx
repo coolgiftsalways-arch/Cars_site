@@ -23,6 +23,10 @@ import OrderResult from "./Pages/Shop/OrderResult";
 import TrackOrder from "./Pages/TrackOrder";
 import NotFound from "./Pages/Shop/NotFound";
 
+// Policy, help and contact pages
+import { Contact, Faqs, PrivacyPolicy, ReturnsRefunds, ShippingPolicy, Terms } from "./Pages/Legal";
+import { setPageMeta } from "./hooks/usePageMeta";
+
 import AdminApp from "./Admin/AdminApp";
 
 import "./index.css";
@@ -35,6 +39,7 @@ function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    setPageMeta(); // default title and description; each page sets its own after this
     const target = hash ? document.getElementById(hash.slice(1)) : null;
 
     if (target) {
@@ -81,6 +86,20 @@ function Storefront() {
           <Route path="/shop" element={<Shop />} />
 
           <Route path="/about" element={<About />} />
+
+          {/* POLICIES & HELP */}
+
+          <Route path="/contact" element={<Contact />} />
+
+          <Route path="/faqs" element={<Faqs />} />
+
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+
+          <Route path="/terms" element={<Terms />} />
+
+          <Route path="/shipping-policy" element={<ShippingPolicy />} />
+
+          <Route path="/returns-refunds" element={<ReturnsRefunds />} />
 
           {/* LEGACY VEHICLE ROUTES */}
 

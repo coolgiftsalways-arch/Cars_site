@@ -13,6 +13,7 @@ import { customerOrderEmail, newOrderAlert, sendMail } from "./emailService.js";
 import { runInBackground } from "./background.js";
 import { countCouponUse } from "./couponService.js";
 import { markCartRecovered } from "./abandonedCartService.js";
+import { isMetaCapiConfigured, sendPurchaseToMeta } from "./metaConversions.js";
 import * as shipway from "./shipway.js";
 import * as shiprocket from "./shiprocket.js";
 
@@ -74,6 +75,18 @@ function announceNewOrder(order) {
   runInBackground(`confirmation email ${order.orderNumber}`, () => sendOrderEmail(order._id, "confirmation"));
   runInBackground(`admin alert ${order.orderNumber}`, () => sendAdminAlert(order._id));
   runInBackground(`abandoned cart ${order.orderNumber}`, () => markCartRecovered(order));
+  if (isMetaCapiConfigured()) {
+    // One retry a minute later if Meta can't be reached.
+    runInBackground(`meta purchase ${order.orderNumber}`, () =>
+      sendPurchaseToMeta(order._id).catch(
+        (error) =>
+          new Promise((resolve, reject) => {
+            console.warn(`Meta Purchase for ${order.orderNumber} failed, retrying: ${error.message}`);
+            setTimeout(() => sendPurchaseToMeta(order._id).then(resolve, reject), env.isTest ? 10 : 60000).unref?.();
+          }),
+      ),
+    );
+  }
 }
 
 // ---------- creating orders ----------

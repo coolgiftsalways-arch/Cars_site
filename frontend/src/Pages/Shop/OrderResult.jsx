@@ -25,6 +25,11 @@ export default function OrderResult({ success = false }) {
       .catch((err) => setError(err.message));
   }, [token, clear]);
 
+  // Meta Pixel: Purchase once the order is really placed (the server reports it too).
+  useEffect(() => {
+    if (order?.placed) trackPurchase(order);
+  }, [order]);
+
   // Razorpay may say "failed" while the money still arrives a moment later.
   const placed = order?.placed;
   const ok = success || placed;

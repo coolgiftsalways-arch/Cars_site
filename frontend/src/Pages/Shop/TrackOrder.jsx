@@ -13,7 +13,7 @@ export function OrderDetails({ order }) {
           <ul className="sf-mini-lines">
             {order.items.map((item, index) => (
               <li key={index}>
-                {item.image && <img src={assetUrl(item.image)} alt="" />}
+                {item.image && <img src={assetUrl(item.image)} alt="" loading="lazy" />}
                 <span>
                   {item.name}
                   {item.color && ` · ${item.color}`} × {item.quantity}

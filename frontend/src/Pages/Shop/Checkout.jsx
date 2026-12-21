@@ -63,6 +63,14 @@ export default function Checkout() {
   const method =
     chosenMethod || (quote?.options.upi.enabled ? "upi" : quote?.options.cod.enabled ? "cod" : "");
 
+  // Meta Pixel: InitiateCheckout once, when the prices are known.
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || !quote || !items.length) return;
+    checkoutTracked.current = true;
+    trackInitiateCheckout(items, quote.options.upi?.total || quote.options.cod?.total || 0);
+  }, [quote, items]);
+
   if (!items.length) {
     return (
       <div className="sf-page sf-empty">
@@ -98,6 +106,7 @@ export default function Checkout() {
           expectedTotal: quote.options[method].total,
           couponCode: quote.coupon?.valid ? quote.coupon.code : undefined,
           checkoutKey,
+          tracking: metaTracking(),
           customer: { firstName: form.firstName, lastName: form.lastName, email: form.email, phone: form.phone },
           shippingAddress: { line1: form.line1, line2: form.line2, city: form.city, state: form.state, pincode: form.pincode },
         },
@@ -267,4 +276,20 @@ export default function Checkout() {
       </form>
     </div>
   );
+}
+
+// Meta's browser cookies (set by the pixel), so the server can match the order
+// to the ad click when it reports the Purchase (Conversions API).
+function metaTracking() {
+  const cookie = (name) =>
+    typeof document === "undefined"
+      ? ""
+      : decodeURIComponent(
+          (document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`)) || [])[1] || "",
+        );
+  return {
+    fbp: cookie("_fbp"),
+    fbc: cookie("_fbc"),
+    pageUrl: typeof window !== "undefined" ? window.location.href.split("#")[0] : "",
+  };
 }

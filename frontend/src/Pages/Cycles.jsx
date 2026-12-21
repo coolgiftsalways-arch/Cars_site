@@ -1,3 +1,4 @@
+import usePageMeta from "../hooks/usePageMeta";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -13,6 +14,7 @@ import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStor
 import PosterCard from "../components/PosterCard";
 
 export default function Cycles() {
+  usePageMeta("Cycle Accessories", "Cycle headlights, digital speedometers, tyre inflators and riding essentials in India.");
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("featured");
   const [currentPage, setCurrentPage] = useState(1);
@@ -106,7 +108,7 @@ export default function Cycles() {
         </div>
 
         <div className="ag-cycles-hero-visual">
-          <img src="/Hero/cycle.png" alt="Premium bicycle collection" />
+          <img src="/Hero/cycle.webp" alt="Premium bicycle collection" />
 
           <div className="ag-cycles-hero-number">003</div>
         </div>

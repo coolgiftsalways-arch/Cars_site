@@ -277,6 +277,18 @@ const orderSchema = new mongoose.Schema(
       unique: true,
       sparse: true,
     },
+
+    // For Meta ads (Conversions API): matches the order to the ad click. Never shown to customers.
+    tracking: {
+      ip: String,
+      userAgent: String,
+      fbp: String, // Meta browser id cookie (_fbp)
+      fbc: String, // Meta click id cookie (_fbc)
+      pageUrl: String,
+      capiClaimedAt: Date,
+      capiSentAt: Date, // Purchase sent to Meta
+      capiError: String,
+    },
   },
   { timestamps: true },
 );

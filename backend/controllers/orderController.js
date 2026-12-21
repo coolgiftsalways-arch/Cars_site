@@ -371,6 +371,22 @@ const cleanAddress = (raw = {}) => ({
   pincode: pincode(raw.pincode) || line(raw.pincode, 12),
 });
 
+// Ad-matching details for the Meta Conversions API (IP, browser, Meta cookies).
+const FBP_PATTERN = /^fb\.\d\.\d{10,13}\.\d{1,25}$/;
+const FBC_PATTERN = /^fb\.\d\.\d{10,13}\.[A-Za-z0-9_-]{10,500}$/;
+function trackingFrom(req, raw = {}) {
+  const fbp = line(raw?.fbp, 120);
+  const fbc = line(raw?.fbc, 600);
+  const pageUrl = line(raw?.pageUrl, 500);
+  return {
+    ip: line(req.ip, 64),
+    userAgent: line(req.get("user-agent"), 400),
+    fbp: FBP_PATTERN.test(fbp) ? fbp : undefined,
+    fbc: FBC_PATTERN.test(fbc) ? fbc : undefined,
+    pageUrl: /^https?:\/\//i.test(pageUrl) ? pageUrl : undefined,
+  };
+}
+
 function requestLinks(req) {
   const self = `${req.protocol}://${req.host}`;
 
@@ -616,6 +632,8 @@ export async function checkout(req, res) {
     links: requestLinks(req),
 
     checkoutKey,
+
+    tracking: trackingFrom(req, body.tracking),
   });
 
   await order.validate();

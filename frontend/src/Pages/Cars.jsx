@@ -1,3 +1,4 @@
+import usePageMeta from "../hooks/usePageMeta";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -12,6 +13,7 @@ import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStor
 import PosterCard from "../components/PosterCard";
 
 export default function Cars() {
+  usePageMeta("Car Accessories", "Car dash cameras, LED lights, wireless chargers and phone mounts in India.");
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("featured");
   const [currentPage, setCurrentPage] = useState(1);
@@ -103,7 +105,7 @@ export default function Cars() {
         </div>
 
         <div className="ag-cars-hero-visual">
-          <img src="/Hero/car.png" alt="Premium automotive collection" />
+          <img src="/Hero/car.webp" alt="Premium automotive collection" />
 
           <div className="ag-cars-hero-number">002</div>
         </div>

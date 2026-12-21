@@ -23,6 +23,15 @@ import paymentRoutes from "./routes/paymentRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import {
+  CSP_REPORT_ONLY,
+  indexTemplate,
+  renderIndex,
+  resolvePage,
+  robotsTxt,
+  sitemapXml,
+  siteUrlFor,
+} from "./services/seo.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const FRONTEND_DIST = path.resolve(__dirname, "..", "frontend", "dist");
@@ -92,6 +101,18 @@ export function createApp() {
 
   app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", fallthrough: false }));
 
+  // Search engines and link previews: robots.txt and sitemap.xml come from the server.
+  app.get("/robots.txt", (req, res) => {
+    res.type("text/plain").send(robotsTxt(siteUrlFor(req)));
+  });
+  app.get("/sitemap.xml", async (req, res, next) => {
+    try {
+      res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(await sitemapXml(siteUrlFor(req)));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   // One domain for everything: /api → Express, every other address → the built React shop
   // (run "npm run build" in the project folder to create frontend/dist).
   if (hasFrontendBuild()) {
@@ -103,10 +124,19 @@ export function createApp() {
     app.use(express.static(FRONTEND_DIST, { index: false, maxAge: env.isProd ? "1h" : 0 }));
     // React Router pages (/bikes, /product/…, /admin…) all load index.html.
     // A missing file such as /logo.png stays a 404 instead of returning the page.
-    app.get(/^(?!\/(api|uploads)(\/|$)).*/, (req, res, next) => {
+    // Each page gets its own title, description and share tags, and unknown addresses get a real 404.
+    app.get(/^(?!\/(api|uploads)(\/|$)).*/, async (req, res, next) => {
       if (path.extname(req.path)) return next();
-      res.set("Cache-Control", "no-cache");
-      res.sendFile(path.join(FRONTEND_DIST, "index.html"));
+      try {
+        const siteUrl = siteUrlFor(req);
+        const page = await resolvePage(req.path, siteUrl);
+        res.status(page.status);
+        res.set("Cache-Control", "no-cache");
+        res.set("Content-Security-Policy-Report-Only", CSP_REPORT_ONLY);
+        res.type("html").send(renderIndex(indexTemplate(), page.head, siteUrl));
+      } catch (error) {
+        next(error);
+      }
     });
   } else {
     app.get("/", (req, res) => res.json({ name: `${env.store.name} API`, status: "ok", health: "/api/health" }));

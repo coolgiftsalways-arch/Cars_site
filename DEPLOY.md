@@ -48,6 +48,28 @@ After a `git push`, use **Deployments → Settings and redeploy** (or auto-deplo
   Old local photos: run `npm run uploads:cloudinary --prefix backend` once.
 - Check https://yourdomain.com/api/health shows `{"ok":true,"db":true}`.
 
+## Meta ads and SEO (do this before spending on ads)
+
+1. **Environment variables** (Hostinger → your Node.js app → Environment variables, or `backend/.env`):
+   - `CLIENT_URL=https://autogadgetsshop.in,https://www.autogadgetsshop.in` (used for the sitemap, canonical links and share images; must not be `localhost`).
+   - `META_PIXEL_ID` = the numeric Pixel ID from Meta Events Manager.
+   - `META_CAPI_TOKEN` = Events Manager → your Pixel → Settings → Conversions API → Generate access token. Keep it secret; never put it in the frontend.
+   - `META_TEST_EVENT_CODE` (optional): only while testing, from Events Manager → Test events. **Remove it before the real campaign**, or server events are sent as test traffic only.
+   - Set both `META_PIXEL_ID` and `META_CAPI_TOKEN`. The server logs a warning if only one is set.
+2. **Redeploy**, then place one small test order (COD is fine). In Events Manager, the Purchase event should show a
+   browser and a server source. Both use the same event ID, `purchase_<orderNumber>`, so Meta counts it once.
+3. **Business details** in `frontend/src/data/business.js`: fill in `legalName`, `address`, `gstin`,
+   `grievanceOfficer`, `grievanceEmail`, and `jurisdiction`. Blank fields are hidden on the policy pages.
+   Then redeploy. Check the return (10 days), damage (7 days), refund (7 days) and warranty (6 months) numbers too:
+   they must match what you actually do. Have a lawyer or advisor review the policy pages before ads go live.
+4. **Google Search Console:** add the property `https://autogadgetsshop.in`, verify it (DNS or HTML tag), then submit
+   `https://autogadgetsshop.in/sitemap.xml`. Check `https://autogadgetsshop.in/robots.txt` shows the sitemap line.
+5. **Meta domain verification:** in Meta Business settings, add and verify `autogadgetsshop.in` (Brand safety → Domains).
+6. **Security headers:** `Content-Security-Policy-Report-Only` is on (`backend/app.js`). It has no `report-uri`, so
+   violations appear only in the browser console. Open the shop in Chrome, go through the main pages and checkout,
+   and check the DevTools console for "Content Security Policy" messages. If the policy blocks nothing you use, change
+   the header name in `backend/app.js` from `Content-Security-Policy-Report-Only` to `Content-Security-Policy`.
+
 ## Shipway (couriers + tracking)
 
 1. In Shipway: Profile → Manage Profile → copy the **License Key**. Make sure a pickup warehouse is set as default.

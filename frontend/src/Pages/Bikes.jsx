@@ -1,3 +1,4 @@
+import usePageMeta from "../hooks/usePageMeta";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -10,6 +11,7 @@ import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStor
 import PosterCard from "../components/PosterCard";
 
 function Bikes() {
+  usePageMeta("Bike Accessories", "LED bike lights, phone mounts, indicators and riding gear for bikes in India.");
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("Popularity");
   const [currentPage, setCurrentPage] = useState(1);
@@ -96,7 +98,7 @@ function Bikes() {
         </div>
 
         <div className="ag-bikes-hero-visual">
-          <img src="/Hero/bike.png" alt="Premium motorcycle" />
+          <img src="/Hero/bike.webp" alt="Premium motorcycle" />
         </div>
 
         <div className="ag-bikes-hero-number">01 / 03</div>

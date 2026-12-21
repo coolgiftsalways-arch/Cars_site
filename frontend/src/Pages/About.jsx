@@ -1,3 +1,4 @@
+import usePageMeta from "../hooks/usePageMeta";
 import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { gsap } from "gsap";
@@ -7,7 +8,6 @@ import {
   ArrowUpRight,
   ShieldCheck,
   Zap,
-  Truck,
   Headphones,
   Sparkles,
   Gem,
@@ -74,6 +74,7 @@ const categories = [
 ];
 
 export default function About() {
+  usePageMeta("About Us", "About AutoGadgete: smart gadgets, LED lights and everyday accessories for riders and drivers in India.");
   const pageRef = useRef(null);
 
   useLayoutEffect(() => {
@@ -221,7 +222,7 @@ export default function About() {
           <div className="about-image-glow" />
 
           <img
-            src="/about-hero.png"
+            src="/about-hero.webp"
             alt="AutoGadgete collection of innovative LED and smart gadgets"
             className="about-hero-image"
           />
@@ -317,8 +318,9 @@ export default function About() {
         <div className="about-story-right about-reveal">
           <div className="about-story-image-wrapper">
             <img
-              src="/about-hero.png"
+              src="/about-hero.webp"
               alt="Innovative gadgets and technology from AutoGadgete"
+              loading="lazy"
               className="about-story-image"
             />
 

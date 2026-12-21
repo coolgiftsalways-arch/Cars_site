@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import "../Style/Footer.css";
+import "../Style/Legal.css";
+import { BUSINESS } from "../data/business";
 
 /* INLINE SVG ICONS */
 
@@ -131,9 +133,9 @@ function Footer() {
 
           <Link to="/cycles">Cycle Accessories</Link>
 
-          <Link to="/shop">New Arrivals</Link>
+          <Link to="/shop?sort=newest">New Arrivals</Link>
 
-          <Link to="/#explore">Best Sellers</Link>
+          <Link to="/shop?sort=popular">Best Sellers</Link>
         </div>
 
         {/* HELP & SUPPORT */}
@@ -145,13 +147,13 @@ function Footer() {
 
           <Link to="/track-order">Track Your Order</Link>
 
-          <a href="#returns">Returns & Refunds</a>
+          <Link to="/returns-refunds">Returns & Refunds</Link>
 
-          <a href="#shipping">Shipping Information</a>
+          <Link to="/shipping-policy">Shipping Information</Link>
 
-          <a href="#faqs">FAQs</a>
+          <Link to="/faqs">FAQs</Link>
 
-          <a href="#contact">Contact Us</a>
+          <Link to="/contact">Contact Us</Link>
         </div>
 
         {/* COMPANY */}
@@ -163,11 +165,11 @@ function Footer() {
 
           <Link to="/about">About Us</Link>
 
-          <a href="#story">Our Story</a>
+          <Link to="/about">Our Story</Link>
 
-          <a href="#privacy">Privacy Policy</a>
+          <Link to="/privacy-policy">Privacy Policy</Link>
 
-          <a href="#terms">Terms & Conditions</a>
+          <Link to="/terms">Terms & Conditions</Link>
         </div>
       </div>
 
@@ -186,13 +188,18 @@ function Footer() {
 
         <div>
           <span>✓</span>
-          <p>10 DAYS EASY RETURN</p>
+          <p>{BUSINESS.returnDays} DAYS EASY RETURN</p>
         </div>
 
         <div>
           <span>✓</span>
-          <p>6 MONTHS WARRANTY</p>
+          <p>{BUSINESS.warrantyMonths} MONTHS WARRANTY</p>
         </div>
+      </div>
+
+      <div className="ag-footer-legal">
+        <p>© {new Date().getFullYear()} {BUSINESS.brand}. All rights reserved.</p>
+        {BUSINESS.legalName && <p>{BUSINESS.legalName}</p>}
       </div>
     </footer>
   );

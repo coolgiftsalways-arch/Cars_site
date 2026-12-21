@@ -92,7 +92,7 @@ export default function Hero() {
         {/* BACKGROUND */}
 
         <div className="hero-backdrop">
-          <img src="/Hero/hero-bg.png" alt="" />
+          <img src="/Hero/hero-bg.webp" alt="" />
           <div className="hero-shade" />
         </div>
 
@@ -144,13 +144,13 @@ export default function Hero() {
             <div className="hero-visual featured-product">
               <img
                 className={`hero-eye-image ${lightOn ? "eye-visible" : ""}`}
-                src="/Hero/angry-eyes-on.png"
+                src="/Hero/angry-eyes-on.webp"
                 alt="Angry Eyes LED Light ON"
               />
 
               <img
                 className={`hero-eye-image ${!lightOn ? "eye-visible" : ""}`}
-                src="/Hero/angry-eyes-off.png"
+                src="/Hero/angry-eyes-off.webp"
                 alt="Angry Eyes LED Light OFF"
               />
             </div>

@@ -1,3 +1,4 @@
+import usePageMeta from "../../hooks/usePageMeta";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal } from "lucide-react";
@@ -21,6 +22,7 @@ const SORTS = [
 ];
 
 export default function Shop() {
+  usePageMeta("Shop All", "Browse every bike, car and cycle accessory in one place, with UPI and Cash on Delivery options.");
   const [params, setParams] = useSearchParams();
 
   const sort = params.get("sort") || "";

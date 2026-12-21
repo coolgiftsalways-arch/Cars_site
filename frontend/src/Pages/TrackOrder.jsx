@@ -294,7 +294,7 @@ function TrackOrder() {
           {order.items.map((item, index) => (
             <div className="track-product" key={`${item.slug}-${index}`}>
               <div className="track-product-image">
-                {item.image ? <img src={assetUrl(item.image)} alt={item.name} /> : <Package size={34} />}
+                {item.image ? <img src={assetUrl(item.image)} alt={item.name} loading="lazy" /> : <Package size={34} />}
               </div>
 
               <div className="track-product-info">
