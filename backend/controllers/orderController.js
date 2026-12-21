@@ -448,7 +448,31 @@ function checkoutResponse(order) {
 
     paymentUrl: awaiting ? order.payment.linkUrl || null : null,
 
+    checkout: awaiting ? popupCheckout(order) : null,
+
     expiresAt: awaiting ? order.payment.linkExpiresAt || null : null,
+  };
+}
+
+// What the pay page needs to open the Razorpay payment window, with the
+// customer's details already filled in so Razorpay doesn't ask for them again.
+// Only for an order still waiting for payment, and only to its own pay page.
+function popupCheckout(order) {
+  if (!order.payment.rzpOrderId) return null;
+  const { firstName, lastName, email, phone } = order.customer || {};
+  return {
+    key: env.razorpay.keyId,
+    orderId: order.payment.rzpOrderId,
+    amount: Math.round((order.payment.method === "cod" ? order.payment.advance || 0 : order.total) * 100),
+    currency: "INR",
+    name: env.store.name,
+    description: `Order ${order.orderNumber}`,
+    prefill: {
+      name: `${firstName || ""} ${lastName || ""}`.trim(),
+      email: email || "",
+      contact: phone ? `+91${phone}` : "",
+    },
+    upiOnly: env.razorpay.upiOnly,
   };
 }
 
@@ -460,7 +484,8 @@ async function existingCheckout(checkoutKey) {
   });
 
   for (let tries = 0; order && tries < 12; tries += 1) {
-    if (!(order.status === "awaiting_payment" && !order.payment.linkUrl)) {
+    // Wait while the first request is still setting up the payment.
+    if (!(order.status === "awaiting_payment" && !order.payment.linkUrl && !order.payment.rzpOrderId)) {
       break;
     }
 
@@ -684,8 +709,24 @@ export async function checkout(req, res) {
       Date.now() + env.store.paymentWindowMinutes * 60 * 1000,
     );
 
+    const amount = method === "cod" ? order.payment.advance : order.total;
+
+    if (env.razorpay.flow === "popup") {
+      // The payment window opens on our pay page (see popupCheckout below).
+      const rzpOrder = await razorpay.createOrder({
+        amount,
+        receipt: order.orderNumber,
+        notes: { brand: env.store.name, orderNumber: order.orderNumber },
+      });
+
+      order.payment.rzpOrderId = rzpOrder.id;
+      order.payment.linkExpiresAt = expiresAt;
+      await order.save();
+      return res.status(201).json(checkoutResponse(order));
+    }
+
     const link = await razorpay.createPaymentLink({
-      amount: method === "cod" ? order.payment.advance : order.total,
+      amount,
 
       referenceId: order.orderNumber,
 
@@ -718,7 +759,7 @@ export async function checkout(req, res) {
     await order.save();
   } catch (error) {
     console.error(
-      `Razorpay payment link error for ${order.orderNumber}:`,
+      `Razorpay payment setup error for ${order.orderNumber}:`,
       error.message,
     );
 
@@ -781,6 +822,8 @@ const statusPayload = (order) => ({
 
   paymentUrl:
     order.status === "awaiting_payment" ? order.payment.linkUrl || null : null,
+
+  checkout: order.status === "awaiting_payment" ? popupCheckout(order) : null,
 });
 
 const SYNC_EVERY_MS = 2500;

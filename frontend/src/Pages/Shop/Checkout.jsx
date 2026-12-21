@@ -10,6 +10,7 @@ import useQuote from "./useQuote";
 import { BUSINESS } from "../../data/business";
 import { stateForPin } from "../../utils/pinState";
 import { getPayChoice, setPayChoice } from "../../utils/payChoice";
+import { loadRazorpay } from "../../utils/razorpayCheckout";
 import "../../Style/Shop.css";
 
 const SAVED_KEY = "ag_checkout_details";
@@ -44,6 +45,8 @@ export default function Checkout() {
 
   useEffect(() => {
     api("/payments/config").then(setConfig).catch(() => setConfig(null));
+    // Get Razorpay's payment window ready now, so it opens at once after "Pay".
+    loadRazorpay().catch(() => {});
   }, []);
 
   // Abandoned cart: once a valid mobile number is typed, save the cart so the
@@ -131,7 +134,7 @@ export default function Checkout() {
         },
       });
 
-      if (order.paymentUrl) {
+      if (order.checkout || order.paymentUrl) {
         navigate(`/pay/${order.orderId}`, { state: order });
       } else {
         clear();

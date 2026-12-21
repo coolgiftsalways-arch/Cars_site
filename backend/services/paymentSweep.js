@@ -11,8 +11,13 @@ import { expireOrder, syncPayment } from "./orderService.js";
 const SWEEP_EVERY_MS = 60 * 1000;
 const GRACE_MS = 2 * 60 * 1000; // extra time for a payment made at the last second
 const GIVE_UP_MS = 60 * 60 * 1000; // close it even if Razorpay can't be reached
+// Pop-up payments can't be switched off at Razorpay like a payment link, so
+// checkouts closed in the last few hours are checked for a late payment.
+const LATE_CHECK_EVERY = 5; // sweeps
+const LATE_WINDOW_MS = 3 * 60 * 60 * 1000;
 
 let running = false;
+let sweeps = 0;
 
 export async function sweepPendingPayments() {
   if (running || !isDbReady()) return { checked: 0, paid: 0, expired: 0 };
@@ -29,7 +34,7 @@ export async function sweepPendingPayments() {
 
       let current = order;
       let reachedRazorpay = true;
-      if (order.payment?.linkId && razorpay.isConfigured()) {
+      if ((order.payment?.linkId || order.payment?.rzpOrderId) && razorpay.isConfigured()) {
         try {
           current = await syncPayment(order);
         } catch (error) {
@@ -48,6 +53,25 @@ export async function sweepPendingPayments() {
       if (Date.now() > deadline && safeToExpire) {
         await expireOrder(order._id, { message: "Payment window closed without payment." });
         result.expired += 1;
+      }
+    }
+
+    sweeps += 1;
+    if (sweeps % LATE_CHECK_EVERY === 1 && razorpay.isConfigured()) {
+      const recent = await Order.find({
+        status: "expired",
+        "payment.rzpOrderId": { $exists: true },
+        "payment.linkExpiresAt": { $gt: new Date(Date.now() - LATE_WINDOW_MS) },
+      })
+        .sort({ createdAt: 1 })
+        .limit(100);
+      for (const order of recent) {
+        try {
+          const current = await syncPayment(order);
+          if (current.status !== "expired") result.paid += 1;
+        } catch (error) {
+          console.warn(`Late payment check failed for ${order.orderNumber}: ${error.message}`);
+        }
       }
     }
   } catch (error) {

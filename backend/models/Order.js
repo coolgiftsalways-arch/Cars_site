@@ -157,7 +157,16 @@ const orderSchema = new mongoose.Schema(
       },
 
       linkUrl: String,
+      // When the payment window closes (both ways of paying).
       linkExpiresAt: Date,
+
+      // Razorpay order for the pop-up payment window (RAZORPAY_FLOW=popup).
+      rzpOrderId: {
+        type: String,
+        index: true,
+        sparse: true,
+      },
+
       paymentId: String,
       paidAt: Date,
       refundedAt: Date,

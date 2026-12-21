@@ -3,16 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import QRCode from "qrcode";
-import { ExternalLink, LoaderCircle } from "lucide-react";
+import { ExternalLink, LoaderCircle, ShieldCheck, Smartphone } from "lucide-react";
 import { api } from "../../api/client";
 import { useCart } from "../../context/CartContext";
 import { rupees } from "../../utils/format";
+import { openRazorpay } from "../../utils/razorpayCheckout";
 import "../../Style/Shop.css";
 
 const POLL_MS = 3000;
 
-// Phones skip this screen: the shopper goes straight to Razorpay to pick a UPI
-// app, and Razorpay sends them back to the order result page afterwards.
+// Two ways to pay, chosen on the server (RAZORPAY_FLOW):
+// - Pop-up (default): Razorpay's payment window opens on this page straight away,
+//   with the customer's details already filled in. If it is closed, the Pay
+//   button opens it again.
+// - Payment link: a QR code and a Pay button that opens Razorpay's own page.
+//   Phones skip this screen: the shopper goes straight to Razorpay to pick a UPI
+//   app, and Razorpay sends them back to the order result page afterwards.
 const PHONE_QUERY = "(max-width: 600px)";
 const isPhone = () => typeof window !== "undefined" && Boolean(window.matchMedia?.(PHONE_QUERY).matches);
 
@@ -47,6 +53,11 @@ export default function Payment() {
 
   const stopped = useRef(false);
   const countdown = useCountdown(info?.expiresAt);
+
+  // Pop-up payment window: idle → open → closed (not paid) or confirming (paid).
+  const [windowState, setWindowState] = useState("idle");
+  const rzp = useRef(null);
+  const popup = info?.checkout || null;
 
   // Check payment status every 3 seconds.
   useEffect(() => {
@@ -100,6 +111,49 @@ export default function Payment() {
       clearTimeout(timer);
     };
   }, [orderId, navigate, clear]);
+
+  // Opens Razorpay's payment window (pop-up flow).
+  const openWindow = async () => {
+    if (!popup || windowState === "open" || windowState === "confirming") return;
+    setWindowState("open");
+    setError("");
+    const secondsLeft = info?.expiresAt ? (new Date(info.expiresAt).getTime() - Date.now()) / 1000 : 0;
+    try {
+      rzp.current = await openRazorpay(popup, {
+        secondsLeft,
+        image: `${window.location.origin}/apple-touch-icon.png`,
+        onClose: () => setWindowState((state) => (state === "confirming" ? state : "closed")),
+        onPaid: async (response) => {
+          setWindowState("confirming");
+          try {
+            const result = await api("/payments/verify", { method: "POST", body: response });
+            if (result.placed) {
+              stopped.current = true;
+              clear();
+              navigate(`/order-success?order=${orderId}`, { replace: true });
+            }
+          } catch {
+            // The status check below keeps looking for the payment.
+          }
+        },
+      });
+    } catch (err) {
+      setWindowState("closed");
+      setError(err.message);
+    }
+  };
+
+  // Open the payment window as soon as the order is ready (once per visit to this page).
+  const autoOpenedWindow = useRef(false);
+  useEffect(() => {
+    if (!popup?.orderId || autoOpenedWindow.current) return;
+    autoOpenedWindow.current = true;
+    openWindow();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [popup?.orderId]);
+
+  // Leaving the page (e.g. paid and moved on): close the window if it is still up.
+  useEffect(() => () => rzp.current?.close?.(), []);
 
   // Generate QR code for desktop (phones go to Razorpay instead).
   useEffect(() => {
@@ -209,7 +263,44 @@ export default function Payment() {
           </p>
         )}
 
-        {info?.paymentUrl ? (
+        {popup ? (
+          <div className="sf-pay-popup">
+            {windowState === "confirming" ? (
+              <p className="sf-pay-confirming" role="status">
+                <LoaderCircle size={20} className="sf-spin" />
+                Payment received. Confirming your order…
+              </p>
+            ) : (
+              <>
+                {windowState === "closed" && (
+                  <p className="sf-pay-retry" role="status">
+                    Payment not finished yet. Tap the button below to pay.
+                  </p>
+                )}
+
+                {/* Opens Razorpay's payment window (again) */}
+                <button
+                  type="button"
+                  className="sf-btn sf-btn-block sf-pay-now"
+                  onClick={openWindow}
+                  disabled={windowState === "open"}
+                >
+                  {windowState === "open" ? "Payment window open…" : `Pay ${rupees(info.payNow)} now`}
+                </button>
+
+                <p className="sf-pay-apps">
+                  <Smartphone size={16} />
+                  Google Pay · PhonePe · Paytm · any UPI app
+                </p>
+              </>
+            )}
+
+            <p className="sf-pay-secure">
+              <ShieldCheck size={15} />
+              Secure payment by Razorpay
+            </p>
+          </div>
+        ) : info?.paymentUrl ? (
           <>
 
             {/* QR CODE - DESKTOP ONLY */}

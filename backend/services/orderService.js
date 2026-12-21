@@ -215,10 +215,40 @@ export async function expireOrder(orderId, { cancelLink = true, message } = {}) 
   return before;
 }
 
+// Pop-up payments: a payment Razorpay has "authorized" but not yet "captured"
+// (accounts set to manual capture) is captured here, so the money is really taken.
+async function capturedPaymentFor(rzpOrderId) {
+  const list = await razorpay.fetchOrderPayments(rzpOrderId);
+  const payments = Array.isArray(list?.items) ? list.items : [];
+  const captured = payments.find((payment) => payment.status === "captured");
+  if (captured) return captured;
+
+  const authorized = payments.find((payment) => payment.status === "authorized");
+  if (!authorized) return null;
+  try {
+    const result = await razorpay.capturePayment(authorized.id, authorized.amount);
+    if (result?.status === "captured") return result;
+  } catch (error) {
+    // Captured meanwhile by Razorpay or another check: look again below.
+    console.warn(`Capture of ${authorized.id} failed: ${error.message}`);
+  }
+  const again = await razorpay.fetchOrderPayments(rzpOrderId);
+  return (Array.isArray(again?.items) ? again.items : []).find((payment) => payment.status === "captured") || null;
+}
+
 // Asks Razorpay whether an unpaid order has been paid meanwhile. Returns the up-to-date order.
 export async function syncPayment(order) {
   const unpaid = ["awaiting_payment", "expired"].includes(order.status);
-  if (!unpaid || !order.payment?.linkId || !razorpay.isConfigured()) return order;
+  if (!unpaid || !razorpay.isConfigured()) return order;
+
+  if (order.payment?.rzpOrderId) {
+    const payment = await capturedPaymentFor(order.payment.rzpOrderId);
+    if (!payment) return order;
+    await markPaid(order._id, typeof payment.id === "string" ? payment.id : "");
+    return Order.findById(order._id);
+  }
+
+  if (!order.payment?.linkId) return order;
 
   const link = await razorpay.fetchPaymentLink(order.payment.linkId);
   if (link.status === "paid") {

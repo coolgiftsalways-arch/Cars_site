@@ -1,12 +1,19 @@
-// Razorpay Payment Links — the same payment flow as the GADGETÉ store.
+// Razorpay payments. Two ways to take the money (RAZORPAY_FLOW):
 //
-// For every online order we create one fixed-amount payment link (the full
-// total for UPI, or the advance for COD). The checkout page shows it as a
-// QR code plus a "Pay" button; Razorpay then tells us the result three ways
-// (any one is enough): the signed redirect back to our site, a webhook, and
-// our own status check (payment screen polling + the background sweep).
+// "popup" (default) — Razorpay Orders + Standard Checkout. For every online order
+// we create one Razorpay order (the full total for UPI, or the advance for COD)
+// and the payment window opens straight on our pay page, with the customer's
+// name, mobile and email already filled in, UPI apps first.
 //
-// Docs: https://razorpay.com/docs/api/payments/payment-links/
+// "link" — Razorpay Payment Links: one fixed-amount link per order, shown as a
+// QR code plus a "Pay" button that opens Razorpay's own page.
+//
+// Either way Razorpay tells us the result more than one way (any one is
+// enough): the signed result from the payment window or redirect, a webhook,
+// and our own status check (pay page polling + the background sweep).
+//
+// Docs: https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/
+//       https://razorpay.com/docs/api/payments/payment-links/
 import crypto from "node:crypto";
 import { env, isRazorpayConfigured } from "../config/env.js";
 
@@ -60,6 +67,27 @@ export function createPaymentLink({ amount, referenceId, description, customer, 
   return request("/payment_links", { method: "POST", body: payload });
 }
 
+// ---------- Orders + Standard Checkout ("popup") ----------
+
+// amount is in rupees; Razorpay wants paise.
+export function createOrder({ amount, receipt, notes }) {
+  return request("/orders", {
+    method: "POST",
+    body: { amount: Math.round(amount * 100), currency: "INR", receipt: String(receipt).slice(0, 40), notes },
+  });
+}
+
+export const fetchOrderPayments = (orderId) => request(`/orders/${encodeURIComponent(orderId)}/payments`);
+
+// amountPaise: the payment's own amount, exactly as Razorpay reported it.
+export const capturePayment = (paymentId, amountPaise) =>
+  request(`/payments/${encodeURIComponent(paymentId)}/capture`, {
+    method: "POST",
+    body: { amount: amountPaise, currency: "INR" },
+  });
+
+// ---------- Payment Links ("link") ----------
+
 export const fetchPaymentLink = (linkId) => request(`/payment_links/${encodeURIComponent(linkId)}`);
 
 export const cancelPaymentLink = (linkId) =>
@@ -78,6 +106,12 @@ export function verifyCallbackSignature({ linkId, referenceId, status, paymentId
   if (!isConfigured() || !signature) return false;
   const expected = hmac(env.razorpay.keySecret, `${linkId}|${referenceId}|${status}|${paymentId}`);
   return safeEqual(expected, signature);
+}
+
+// Proves the payment window's "paid" result really came from Razorpay.
+export function verifyCheckoutSignature({ orderId, paymentId, signature }) {
+  if (!isConfigured() || !orderId || !paymentId || !signature) return false;
+  return safeEqual(hmac(env.razorpay.keySecret, `${orderId}|${paymentId}`), signature);
 }
 
 // Proves a webhook body really came from Razorpay. rawBody = exact bytes received.

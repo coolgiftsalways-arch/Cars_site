@@ -72,6 +72,9 @@ export const env = {
     keySecret: str("RAZORPAY_KEY_SECRET"),
     webhookSecret: str("RAZORPAY_WEBHOOK_SECRET"),
     upiOnly: bool("RAZORPAY_UPI_ONLY", false),
+    // "popup" (default): the Razorpay payment window opens on our own page with the
+    // customer's details already filled in. "link": the older Razorpay Payment Link page.
+    flow: str("RAZORPAY_FLOW", "popup").toLowerCase() === "link" ? "link" : "popup",
     apiUrl: stripSlash(str("RAZORPAY_API_URL", "https://api.razorpay.com/v1")),
   },
 

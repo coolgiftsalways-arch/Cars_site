@@ -116,7 +116,7 @@ export const CSP_REPORT_ONLY = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://api.razorpay.com https://connect.facebook.net https://www.facebook.com https://graph.facebook.com",
+  "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://connect.facebook.net https://www.facebook.com https://graph.facebook.com",
   "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://www.facebook.com",
   "form-action 'self' https://api.razorpay.com",
   "object-src 'none'",
