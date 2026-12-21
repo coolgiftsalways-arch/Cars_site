@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useEffect } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { gsap } from "gsap";
@@ -11,12 +11,19 @@ import { useCart } from "../context/CartContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// mobileOnly links show in the phone menu; the desktop bar keeps its four links.
 const links = [
   { label: "HOME", href: "/" },
+  { label: "BIKES", href: "/bikes", mobileOnly: true },
+  { label: "CARS", href: "/cars", mobileOnly: true },
+  { label: "CYCLES", href: "/cycles", mobileOnly: true },
   { label: "OUR GADGETS", href: "/shop" },
   { label: "ABOUT", href: "/about" },
   { label: "TRACK ORDER", href: "/track-order" },
 ];
+
+// While paying, the "Shop collection" button only pulls people away from checkout.
+const CHECKOUT_PATHS = /^\/(cart|checkout|pay\/)/;
 
 // ACTIVE NAVIGATION
 function activeFor(location) {
@@ -24,7 +31,9 @@ function activeFor(location) {
 
   const page = {
     "/": "HOME",
-    "/bikes": "BIKE",
+    "/bikes": "BIKES",
+    "/cars": "CARS",
+    "/cycles": "CYCLES",
     "/shop": "OUR GADGETS",
     "/about": "ABOUT",
     "/track-order": "TRACK ORDER",
@@ -38,19 +47,18 @@ function activeFor(location) {
 export default function Navbar() {
   const navRef = useRef(null);
 
-  const [menuOpen, setMenuOpen] = useState(false);
-
   const location = useLocation();
+
+  // The phone menu stays open only on the page where it was opened, so any
+  // navigation (links, back button) closes it.
+  const routeKey = location.pathname + location.search;
+  const [menuOpenOn, setMenuOpenOn] = useState(null);
+  const menuOpen = menuOpenOn === routeKey;
   const navigate = useNavigate();
 
   const { count } = useCart();
 
   const activeLink = activeFor(location);
-
-  // CLOSE MOBILE MENU ON NAVIGATION
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname, location.search]);
 
   // GSAP NAVBAR ANIMATION
   useLayoutEffect(() => {
@@ -91,8 +99,16 @@ export default function Navbar() {
 
   // CLOSE MENU
   const closeMenu = () => {
-    setMenuOpen(false);
+    setMenuOpenOn(null);
   };
+
+  // The logo on the home page itself scrolls back to the top.
+  const onLogoClick = () => {
+    closeMenu();
+    if (location.pathname === "/") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const inCheckout = CHECKOUT_PATHS.test(location.pathname);
 
   return (
     <header ref={navRef} className="ag-navbar-wrapper">
@@ -102,7 +118,7 @@ export default function Navbar() {
         <Link
           to="/"
           className="ag-brand"
-          onClick={closeMenu}
+          onClick={onLogoClick}
           aria-label="AutoGadgete home"
         >
           <span className="ag-brand-symbol">
@@ -121,14 +137,16 @@ export default function Navbar() {
         {/* NAVIGATION LINKS */}
 
         <div className={`ag-nav-links ${menuOpen ? "is-open" : ""}`}>
-          {links.map((link, index) => (
+          {links.map((link) => (
             <Link
               key={link.label}
               to={link.href}
-              className={activeLink === link.label ? "active" : ""}
+              className={[activeLink === link.label && "active", link.mobileOnly && "is-mobile-only"]
+                .filter(Boolean)
+                .join(" ")}
               onClick={closeMenu}
             >
-              <small>{String(index + 1).padStart(2, "0")}</small>
+              <small aria-hidden="true" />
               {link.label}
             </Link>
           ))}
@@ -153,10 +171,12 @@ export default function Navbar() {
 
           {/* SHOP COLLECTION */}
 
-          <Link className="ag-shop-link" to="/shop" onClick={closeMenu}>
-            <span>SHOP COLLECTION</span>
-            <ArrowUpRight size={16} strokeWidth={2} />
-          </Link>
+          {!inCheckout && (
+            <Link className="ag-shop-link" to="/shop" onClick={closeMenu}>
+              <span>SHOP COLLECTION</span>
+              <ArrowUpRight size={16} strokeWidth={2} />
+            </Link>
+          )}
 
           {/* SHOPPING BAG */}
 
@@ -175,7 +195,7 @@ export default function Navbar() {
           <button
             className="ag-menu-toggle"
             type="button"
-            onClick={() => setMenuOpen((previous) => !previous)}
+            onClick={() => setMenuOpenOn(menuOpen ? null : routeKey)}
             aria-label="Toggle menu"
             aria-expanded={menuOpen}
           >

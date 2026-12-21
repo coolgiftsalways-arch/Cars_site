@@ -3,25 +3,22 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
-  ShoppingCart,
   ChevronRight,
   ChevronLeft,
 } from "lucide-react";
 
 import "../Style/Cycles.css";
-import { useCart } from "../context/CartContext";
 import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
 import PosterCard from "../components/PosterCard";
 
 export default function Cycles() {
-  usePageMeta("Cycle Accessories", "Cycle headlights, digital speedometers, tyre inflators and riding essentials in India.");
+  usePageMeta("Cycle Accessories", "LED tail lights, safety lights and riding essentials for cycles in India.");
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("featured");
   const [currentPage, setCurrentPage] = useState(1);
   const [toast, setToast] = useState("");
 
   const { products: cycleProducts, error } = useStoreProducts({ vehicleType: "cycle" });
-  const { count: cartCount } = useCart();
   const categories = categoriesOf(cycleProducts);
   const loading = cycleProducts === null;
 
@@ -97,7 +94,7 @@ export default function Cycles() {
           </h1>
 
           <p className="ag-cycles-description">
-            Find your next adventure. Explore premium bicycles and cycling
+            Find your next adventure. Explore cycle lights and cycling
             essentials designed for every road, every trail and every journey.
           </p>
 
@@ -241,11 +238,6 @@ export default function Cycles() {
       </section>
 
       {/* CART COUNT */}
-
-      <Link to="/cart" className="ag-cycles-cart-count" aria-label="Open cart">
-        <ShoppingCart size={17} />
-        <span>{cartCount}</span>
-      </Link>
 
       {/* TOAST */}
 

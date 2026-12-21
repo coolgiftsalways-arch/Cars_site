@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { api, assetUrl } from "../api/client";
 import useStoreConfig from "../hooks/useStoreConfig";
+import usePageMeta from "../hooks/usePageMeta";
 import { formatDate, rupees } from "../utils/format";
 import "../Style/TrackOrder.css";
 
@@ -49,6 +50,7 @@ function stepsFor(order) {
 }
 
 function TrackOrder() {
+  usePageMeta("Track Your Order", "Check the delivery status of your AutoGadgete order.");
   const [params, setParams] = useSearchParams();
   const config = useStoreConfig();
   const [trackType, setTrackType] = useState("order");

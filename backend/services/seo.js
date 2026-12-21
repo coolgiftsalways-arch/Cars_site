@@ -16,26 +16,26 @@ const FRONTEND_INDEX = path.resolve(__dirname, "..", "..", "frontend", "dist", "
 const storeName = () => env.store.name || "AutoGadgete";
 const HOME_TITLE = `${storeName()} | Bike, car & cycle accessories in India`;
 const HOME_DESCRIPTION =
-  "Shop bike, car and cycle accessories online in India: LED lights, phone mounts, dash cams and more. Genuine products, fast delivery and a 6-month warranty.";
+  "Shop bike, car and cycle accessories online in India: LED lights, angry eyes, projector lights and styling add-ons. Genuine products, fast delivery and a 6-month warranty.";
 
 // Public pages. Keep in step with the routes in frontend/src/App.jsx.
 export const PAGES = {
   "/": { title: null, description: HOME_DESCRIPTION, changefreq: "daily", priority: "1.0" },
   "/bikes": {
     title: "Bike Accessories",
-    description: "LED bike lights, phone mounts, indicators and riding gear for bikes in India.",
+    description: "LED lights, angry eyes, projector lights and styling accessories for bikes and scooters in India.",
     changefreq: "weekly",
     priority: "0.9",
   },
   "/cars": {
     title: "Car Accessories",
-    description: "Car dash cameras, LED lights, wireless chargers and phone mounts in India.",
+    description: "LED lights, angry eyes and interior styling accessories for cars in India.",
     changefreq: "weekly",
     priority: "0.9",
   },
   "/cycles": {
     title: "Cycle Accessories",
-    description: "Cycle headlights, digital speedometers, tyre inflators and riding essentials in India.",
+    description: "LED tail lights, safety lights and riding essentials for cycles in India.",
     changefreq: "weekly",
     priority: "0.9",
   },

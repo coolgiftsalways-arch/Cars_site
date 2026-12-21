@@ -14,7 +14,8 @@ const SORTS = {
   "price-asc": { price: 1 },
   "price-desc": { price: -1 },
   rating: { rating: -1, numReviews: -1 },
-  popular: { numReviews: -1 },
+  // "Best sellers": featured products first, then the most reviewed, then the admin's order.
+  popular: { featured: -1, numReviews: -1, ...SHOP_ORDER },
 };
 
 // What shoppers see about a product.

@@ -1654,3 +1654,50 @@
     transition: none;
   }
 }
+
+/* ==========================================
+   CHECKOUT: SHORTER FORM ON PHONES
+========================================== */
+
+.sf-coupon-toggle {
+  display: block;
+  margin: 4px 0 14px;
+  padding: 0;
+  font-size: 14px;
+}
+
+@media (max-width: 560px) {
+  /* Name pair and PIN + State stay side by side: shorter page, same fields. */
+  .sf-row.sf-row-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+/* ==========================================
+   PRODUCT PAGE ON PHONES: NAME CLOSER TO THE TOP
+========================================== */
+
+@media (max-width: 560px) {
+  .sf-page {
+    padding-top: 88px; /* the fixed header is about 70px tall */
+  }
+
+  .sf-crumbs {
+    margin-bottom: 12px;
+    overflow: hidden;
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .sf-thumbs {
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .sf-thumbs button {
+    flex-basis: 56px;
+    height: 56px;
+  }
+}

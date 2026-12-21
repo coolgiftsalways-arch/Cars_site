@@ -2,25 +2,22 @@ import usePageMeta from "../hooks/usePageMeta";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ShoppingCart,
   ChevronRight,
   ChevronLeft,
 } from "lucide-react";
 
 import "../Style/Cars.css";
-import { useCart } from "../context/CartContext";
 import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
 import PosterCard from "../components/PosterCard";
 
 export default function Cars() {
-  usePageMeta("Car Accessories", "Car dash cameras, LED lights, wireless chargers and phone mounts in India.");
+  usePageMeta("Car Accessories", "LED lights, angry eyes and interior styling accessories for cars in India.");
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("featured");
   const [currentPage, setCurrentPage] = useState(1);
   const [toast, setToast] = useState("");
 
   const { products: carProducts, error } = useStoreProducts({ vehicleType: "car" });
-  const { count: cartCount } = useCart();
   const categories = categoriesOf(carProducts);
   const loading = carProducts === null;
 
@@ -239,11 +236,6 @@ export default function Cars() {
       </section>
 
       {/* CART SUMMARY */}
-
-      <Link to="/cart" className="ag-cars-cart-count" aria-label="Open cart">
-        <ShoppingCart size={17} />
-        <span>{cartCount}</span>
-      </Link>
 
       {/* TOAST */}
 

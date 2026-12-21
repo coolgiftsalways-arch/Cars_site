@@ -606,36 +606,8 @@
      letter-spacing: 1.2px;
 }
 
-/* FLOATING CART */
 
-.ag-floating-cart {
-     position: fixed;
-     z-index: 90;
-     right: 25px;
-     bottom: 25px;
-     width: 53px;
-     height: 53px;
-     display: flex;
-     align-items: center;
-     justify-content: center;
-     gap: 4px;
-     background: var(--home-lime);
-     color: #10130d;
-     border: none;
-     border-radius: 50%;
-     box-shadow: 0 5px 25px rgba(0, 0, 0, 0.4);
-     cursor: pointer;
-     transition: 0.3s;
-}
 
-.ag-floating-cart:hover {
-     transform: scale(1.08);
-}
-
-.ag-floating-cart span {
-     font-size: 11px;
-     font-weight: 800;
-}
 
 /* CART DRAWER */
 
@@ -1132,12 +1104,6 @@
           font-size: 8px;
      }
 
-     .ag-floating-cart {
-          right: 15px;
-          bottom: 15px;
-          width: 45px;
-          height: 45px;
-     }
 
      .ag-cart-drawer {
           padding: 22px;
@@ -1485,4 +1451,97 @@
           grid-template-columns: repeat(2, 1fr);
      }
 
+}
+/* ==========================================
+   SHOP BY RIDE (Bikes / Cars / Cycles)
+========================================== */
+
+.ag-rides-section {
+     padding-top: 80px;
+     padding-bottom: 80px;
+}
+
+.ag-ride-card {
+     height: 340px;
+}
+
+.ag-ride-card .ag-category-image {
+     padding: 0;
+}
+
+.ag-ride-card .ag-category-image img {
+     object-fit: cover;
+}
+
+.ag-ride-card .ag-category-content h3 {
+     font-size: 46px;
+}
+
+@media (max-width: 1000px) {
+     .ag-ride-card {
+          height: 260px;
+     }
+
+     .ag-ride-card .ag-category-content h3 {
+          font-size: 34px;
+     }
+}
+
+/* Phones: three compact tiles in one row, so products follow straight after. */
+@media (max-width: 650px) {
+     .ag-rides-section {
+          padding: 44px 16px 36px;
+     }
+
+     .ag-rides-section .ag-section-heading {
+          flex-direction: row;
+          align-items: flex-end;
+          justify-content: space-between;
+          margin-bottom: 18px;
+     }
+
+     .ag-rides-section .ag-section-heading h2 {
+          font-size: 30px;
+          letter-spacing: -1px;
+     }
+
+     .ag-rides-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+     }
+
+     .ag-ride-card {
+          height: 150px;
+          border-radius: 6px;
+     }
+
+     .ag-ride-card .ag-category-number,
+     .ag-ride-card .ag-category-arrow,
+     .ag-ride-card .ag-category-content > span {
+          display: none;
+     }
+
+     .ag-ride-card .ag-category-content {
+          left: 10px;
+          bottom: 10px;
+     }
+
+     .ag-ride-card .ag-category-content h3 {
+          margin: 0;
+          font-size: 16px;
+          letter-spacing: 0.5px;
+     }
+}
+
+/* Phones: trending products straight after the heading. The "ALL PRODUCTS / 8 PRODUCTS"
+   row has no filters to offer on the home page, so it is left out here. */
+@media (max-width: 650px) {
+     .ag-products-section {
+          padding-top: 44px;
+     }
+
+     .ag-products-section .ag-section-heading p,
+     .ag-products-section .ag-filter-row {
+          display: none;
+     }
 }

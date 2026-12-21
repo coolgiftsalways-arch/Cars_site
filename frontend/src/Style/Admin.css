@@ -1928,6 +1928,11 @@ a.ad-tile:hover {
   color: var(--ad-blue);
 }
 
+.ad-page-gadget {
+  border-color: rgba(255, 196, 84, 0.5);
+  color: #ffc454;
+}
+
 /* ---------- Orders: full address + Shipway ---------- */
 .ad-small {
   font-size: 12px;

@@ -1097,3 +1097,46 @@ body {
           max-height: 290px;
      }
 }
+/* OFFERS UNDER THE HERO BUTTONS (UPI discount, free delivery, COD) */
+
+.hero-offers {
+     display: flex;
+     flex-wrap: wrap;
+     gap: 8px 18px;
+     margin: 26px 0 0;
+     padding: 0;
+     list-style: none;
+}
+
+.hero-offers li {
+     display: inline-flex;
+     align-items: center;
+     gap: 6px;
+     color: rgba(255, 255, 255, .82);
+     font-size: 12px;
+     font-weight: 600;
+     letter-spacing: .3px;
+}
+
+.hero-offers svg {
+     color: #b7f34a;
+     flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+     .hero-offers {
+          gap: 6px 14px;
+          margin-top: 20px;
+     }
+
+     .hero-offers li {
+          font-size: 11px;
+     }
+}
+
+/* Phones: less empty space above and below the hero, so products come sooner. */
+@media (max-width: 700px) {
+     .hero-layout {
+          padding: 104px 0 40px;
+     }
+}

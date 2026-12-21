@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check } from "lucide-react";
+
+import useStoreConfig, { upiPercentOf } from "../hooks/useStoreConfig";
 
 import "../Style/Hero.css";
 
@@ -86,6 +88,19 @@ export default function Hero() {
     return () => ctx.revert();
   }, []);
 
+  // Shopping offers under the buttons, from Admin → Settings.
+  const config = useStoreConfig();
+  const upiPercent = upiPercentOf(config);
+  const shipping = config?.shipping;
+  const offers = [
+    upiPercent > 0 && `Extra ${upiPercent}% off with UPI`,
+    shipping &&
+      (shipping.fee === 0
+        ? "Free delivery"
+        : shipping.freeAbove > 0 && `Free delivery over ₹${shipping.freeAbove.toLocaleString("en-IN")}`),
+    config?.payment?.cod?.enabled && "Cash on Delivery",
+  ].filter(Boolean);
+
   return (
     <main className="ag-page" ref={heroRef}>
       <section className="ag-hero" id="home">
@@ -133,6 +148,17 @@ export default function Hero() {
                 <ArrowDownRight size={16} />
               </a>
             </div>
+
+            {offers.length > 0 && (
+              <ul className="hero-offers">
+                {offers.map((offer) => (
+                  <li key={offer}>
+                    <Check size={14} strokeWidth={3} />
+                    {offer}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* RIGHT SIDE - ANGRY EYES LIGHT ON/OFF */}

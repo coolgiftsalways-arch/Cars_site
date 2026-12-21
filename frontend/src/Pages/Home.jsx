@@ -7,50 +7,30 @@ import {
   Headphones,
   RefreshCw,
   ShieldCheck,
-  ShoppingBag,
   Truck,
   Check,
   Cpu,
-  Lightbulb,
-  Smartphone,
   Watch,
   Sparkles,
 } from "lucide-react";
 
 import "../Style/Home.css";
 
-import { useCart } from "../context/CartContext";
 import { useShopActions, useStoreProducts } from "../hooks/useStoreProducts";
 
 import PosterCard from "../components/PosterCard";
 
 // ==========================================
-// GADGET CATEGORIES — 3 CARDS
+// SHOP BY RIDE — 3 VEHICLE CARDS
 // ==========================================
 
-const categories = [
-  {
-    number: "01",
-    title: "SMART GADGETS",
-    description: "Discover technology that makes everyday life smarter.",
-    icon: <Cpu />,
-    tag: "SMART TECHNOLOGY",
-  },
-  {
-    number: "02",
-    title: "LED & LIGHTING",
-    description: "Add a different dimension to your everyday experience.",
-    icon: <Lightbulb />,
-    tag: "LIGHT UP YOUR WORLD",
-  },
-  {
-    number: "03",
-    title: "TECH ACCESSORIES",
-    description: "Explore useful accessories designed for modern living.",
-    icon: <Smartphone />,
-    tag: "EVERYDAY ESSENTIALS",
-  },
+const rides = [
+  { number: "01", title: "BIKES", tag: "LIGHTS · STYLE · SAFETY", to: "/bikes", image: "/Hero/bike.webp" },
+  { number: "02", title: "CARS", tag: "LIGHTS · INTERIOR · DECOR", to: "/cars", image: "/Hero/car.webp" },
+  { number: "03", title: "CYCLES", tag: "LIGHTS · SAFETY", to: "/cycles", image: "/Hero/cycle.webp" },
 ];
+
+const PRODUCTS_ON_HOME = 8;
 
 // ==========================================
 // SHOPPING BENEFITS
@@ -84,25 +64,23 @@ const benefits = [
 // ==========================================
 
 function Home() {
-  const { count: cartCount } = useCart();
 
   const [toast, setToast] = useState("");
 
-  // FETCH 4 FEATURED PRODUCTS
+  // FEATURED PRODUCTS FIRST, TOPPED UP WITH THE REST OF THE SHOP (Admin → Products order)
 
   const { products: loaded, error } = useStoreProducts(
     {
       featured: "true",
-      limit: 4,
+      limit: PRODUCTS_ON_HOME,
     },
     {
       fallbackToLatest: true,
+      fillTo: PRODUCTS_ON_HOME,
     },
   );
 
-  // STRICTLY SHOW ONLY 4 PRODUCTS
-
-  const products = (loaded || []).slice(0, 4);
+  const products = (loaded || []).slice(0, PRODUCTS_ON_HOME);
 
   // NOTIFICATIONS
 
@@ -119,54 +97,43 @@ function Home() {
   return (
     <main className="ag-home">
       {/* ======================================
-          01. GADGET CATEGORIES
+          01. SHOP BY RIDE
       ====================================== */}
 
-      <section className="ag-category-section" id="explore">
+      <section className="ag-category-section ag-rides-section" id="explore">
         <div className="ag-section-heading">
           <div>
             <span className="ag-eyebrow">
               <span className="ag-eyebrow-line" />
-              DISCOVER THE DIFFERENCE
+              SHOP BY RIDE
             </span>
 
             <h2>
-              EXPLORE THE <span>TECH.</span>
+              PICK YOUR <span>RIDE.</span>
             </h2>
-
-            <p>
-              From innovative gadgets to everyday essentials. Discover something
-              that makes life better.
-            </p>
           </div>
 
           <Link to="/shop" className="ag-text-link">
-            EXPLORE ALL
+            SHOP ALL
             <ArrowUpRight size={17} />
           </Link>
         </div>
 
-        {/* EXACTLY 3 CATEGORY CARDS */}
+        <div className="ag-category-grid ag-rides-grid">
+          {rides.map((ride) => (
+            <Link to={ride.to} className="ag-category-card ag-ride-card" key={ride.number}>
+              <div className="ag-category-image">
+                <img src={ride.image} alt="" loading="lazy" />
+              </div>
 
-        <div className="ag-category-grid">
-          {categories.map((category) => (
-            <Link
-              to="/shop"
-              className="ag-category-card ag-gadget-category"
-              key={category.number}
-            >
-              <div className="ag-category-number">/ {category.number}</div>
+              <div className="ag-category-overlay" />
 
-              <div className="ag-gadget-icon">{category.icon}</div>
-
-              <div className="ag-gadget-decoration">{category.number}</div>
+              <div className="ag-category-number">/ {ride.number}</div>
 
               <div className="ag-category-content">
-                <span>{category.tag}</span>
+                <span>{ride.tag}</span>
 
-                <h3>{category.title}</h3>
-
-                <p>{category.description}</p>
+                <h3>{ride.title}</h3>
               </div>
 
               <div className="ag-category-arrow">
@@ -215,11 +182,13 @@ function Home() {
           </div>
 
           <span className="ag-product-count">
-            {loaded === null ? "LOADING..." : `${products.length} PRODUCTS`}
+            {loaded === null
+              ? "LOADING..."
+              : `${products.length} PRODUCT${products.length === 1 ? "" : "S"}`}
           </span>
         </div>
 
-        {/* EXACTLY 4 PRODUCT CARDS */}
+        {/* UP TO 8 PRODUCT CARDS */}
 
         <div className="ag-product-grid pc-grid">
           {products.map((product, index) => (
@@ -368,19 +337,7 @@ function Home() {
         </div>
       </section>
 
-      {/* ======================================
-          06. FLOATING CART
-      ====================================== */}
-
-      <Link
-        to="/cart"
-        className="ag-floating-cart"
-        aria-label={`Open cart with ${cartCount} items`}
-      >
-        <ShoppingBag size={20} />
-
-        <span>{cartCount}</span>
-      </Link>
+      
 
       {/* ======================================
           07. NOTIFICATION

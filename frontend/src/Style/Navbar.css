@@ -119,6 +119,13 @@
      align-items: center;
 
      gap: clamp(20px, 3.1vw, 48px);
+
+     counter-reset: ag-nav;
+}
+
+/* Bikes / Cars / Cycles live in the phone menu only. Hidden links skip the 01, 02… count. */
+.ag-nav-links a.is-mobile-only {
+     display: none;
 }
 
 .ag-nav-links a {
@@ -145,6 +152,14 @@
      font-weight: 800;
 
      opacity: .8;
+}
+
+.ag-nav-links a {
+     counter-increment: ag-nav;
+}
+
+.ag-nav-links a small::before {
+     content: counter(ag-nav, decimal-leading-zero);
 }
 
 .ag-nav-links a:hover,
@@ -344,6 +359,10 @@
           padding: 17px 0;
 
           border-bottom: 1px solid rgba(255, 255, 255, .08);
+     }
+
+     .ag-nav-links a.is-mobile-only {
+          display: inline-flex;
      }
 
      .ag-nav-links a:last-child {

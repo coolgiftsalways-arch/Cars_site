@@ -8,6 +8,7 @@ import { trackInitiateCheckout } from "../../utils/metaPixel";
 import { CouponBox, Summary } from "./Cart";
 import useQuote from "./useQuote";
 import { BUSINESS } from "../../data/business";
+import { stateForPin } from "../../utils/pinState";
 import "../../Style/Shop.css";
 
 const SAVED_KEY = "ag_checkout_details";
@@ -31,6 +32,7 @@ export default function Checkout() {
   const [chosenMethod, setMethod] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const autoState = useRef("");
   // Same key for retries of this checkout, so a double click can't create two orders.
   const checkoutKey = useMemo(() => randomKey(), []);
 
@@ -84,6 +86,15 @@ export default function Checkout() {
   }
 
   const set = (field) => (event) => setForm({ ...form, [field]: event.target.value });
+
+  // Typing the PIN fills in the State, unless the shopper already picked a different one.
+  const setPincode = (event) => {
+    const pincode = event.target.value.replace(/\D/g, "").slice(0, 6);
+    const guess = stateForPin(pincode);
+    const keepState = form.state && form.state !== autoState.current;
+    if (guess && !keepState) autoState.current = guess;
+    setForm({ ...form, pincode, state: guess && !keepState ? guess : form.state });
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -139,7 +150,11 @@ export default function Checkout() {
         <div className="sf-form sf-checkout-form">
           <fieldset>
             <legend>Contact</legend>
-            <div className="sf-row">
+            <label>
+              Mobile number
+              <input required type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile" value={form.phone} onChange={set("phone")} />
+            </label>
+            <div className="sf-row sf-row-pair">
               <label>
                 First name
                 <input required autoComplete="given-name" value={form.firstName} onChange={set("firstName")} />
@@ -149,20 +164,29 @@ export default function Checkout() {
                 <input required autoComplete="family-name" value={form.lastName} onChange={set("lastName")} />
               </label>
             </div>
-            <div className="sf-row">
-              <label>
-                Email
-                <input required type="email" autoComplete="email" value={form.email} onChange={set("email")} />
-              </label>
-              <label>
-                Mobile number
-                <input required type="tel" inputMode="numeric" autoComplete="tel" placeholder="10-digit mobile" value={form.phone} onChange={set("phone")} />
-              </label>
-            </div>
+            <label>
+              Email
+              <input required type="email" autoComplete="email" placeholder="For your order updates" value={form.email} onChange={set("email")} />
+            </label>
           </fieldset>
 
           <fieldset>
             <legend>Delivery address</legend>
+            <div className="sf-row sf-row-pair">
+              <label>
+                PIN code
+                <input required inputMode="numeric" maxLength={6} pattern="[0-9]{6}" title="6-digit PIN code" autoComplete="postal-code" value={form.pincode} onChange={setPincode} />
+              </label>
+              <label>
+                State
+                <select required autoComplete="address-level1" value={form.state} onChange={set("state")}>
+                  <option value="">Select</option>
+                  {(config?.states || []).map((state) => (
+                    <option key={state}>{state}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <label>
               House / flat, street
               <input required autoComplete="address-line1" value={form.line1} onChange={set("line1")} />
@@ -171,25 +195,10 @@ export default function Checkout() {
               Area, landmark (optional)
               <input autoComplete="address-line2" value={form.line2} onChange={set("line2")} />
             </label>
-            <div className="sf-row sf-row-3">
-              <label>
-                City
-                <input required autoComplete="address-level2" value={form.city} onChange={set("city")} />
-              </label>
-              <label>
-                State
-                <select required value={form.state} onChange={set("state")}>
-                  <option value="">Select</option>
-                  {(config?.states || []).map((state) => (
-                    <option key={state}>{state}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                PIN code
-                <input required inputMode="numeric" maxLength={6} autoComplete="postal-code" value={form.pincode} onChange={set("pincode")} />
-              </label>
-            </div>
+            <label>
+              City / town
+              <input required autoComplete="address-level2" value={form.city} onChange={set("city")} />
+            </label>
           </fieldset>
 
           <fieldset>

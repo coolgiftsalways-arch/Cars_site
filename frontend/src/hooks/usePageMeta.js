@@ -6,7 +6,7 @@ import { BUSINESS } from "../data/business";
 
 export const DEFAULT_TITLE = `${BUSINESS.brand} | Bike, car & cycle accessories in India`;
 export const DEFAULT_DESCRIPTION =
-  "Shop bike, car and cycle accessories online in India: LED lights, phone mounts, dash cams and more. Genuine products, fast delivery and a 6-month warranty.";
+  "Shop bike, car and cycle accessories online in India: LED lights, angry eyes, projector lights and styling add-ons. Genuine products, fast delivery and a 6-month warranty.";
 
 export function setPageMeta(title, description) {
   document.title = title ? `${title} | ${BUSINESS.brand}` : DEFAULT_TITLE;

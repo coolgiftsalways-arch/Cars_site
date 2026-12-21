@@ -12,6 +12,7 @@ import "../../Style/Shop.css";
 export function CouponBox({ quote }) {
   const { couponCode, setCouponCode } = useCart();
   const [draft, setDraft] = useState("");
+  const [open, setOpen] = useState(false);
   const coupon = quote?.coupon;
 
   if (couponCode) {
@@ -37,9 +38,18 @@ export function CouponBox({ quote }) {
       </div>
     );
   }
+  // Collapsed by default: an empty coupon box sends shoppers off to hunt for codes.
+  if (!open) {
+    return (
+      <button type="button" className="sf-link-inline sf-coupon-toggle" onClick={() => setOpen(true)}>
+        Have a coupon code?
+      </button>
+    );
+  }
   return (
     <div className="sf-coupon-form">
       <input
+        autoFocus
         value={draft}
         onChange={(e) => setDraft(e.target.value.toUpperCase())}
         onKeyDown={(e) => {

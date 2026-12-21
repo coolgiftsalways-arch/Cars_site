@@ -12,7 +12,9 @@ export const INDIAN_STATES = [
 ];
 
 // The three worlds the storefront is built around (see the hero slideshow).
-export const VEHICLE_TYPES = ["bike", "car", "cycle", "universal"];
+// "universal" shows on the Bikes, Cars and Cycles pages; "gadget" (desk gadgets, gifts…)
+// shows only in the Shop, never on a vehicle page.
+export const VEHICLE_TYPES = ["bike", "car", "cycle", "universal", "gadget"];
 
 export const PAYMENT_METHODS = ["upi", "cod"];
 

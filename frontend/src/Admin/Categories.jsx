@@ -72,6 +72,7 @@ export default function Categories() {
                 <option value="car">Car</option>
                 <option value="cycle">Cycle</option>
                 <option value="universal">Universal</option>
+                <option value="gadget">Gadget (Shop only)</option>
               </select>
             </label>
             <label>

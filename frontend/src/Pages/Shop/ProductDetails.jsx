@@ -21,6 +21,7 @@ import { formatDate, rupees } from "../../utils/format";
 import "../../Style/Shop.css";
 
 import useStoreConfig, { upiPercentOf, upiPriceFor } from "../../hooks/useStoreConfig";
+import { WhatsAppAsk } from "../../components/WhatsAppButton";
 import { BUSINESS } from "../../data/business";
 import { trackViewContent } from "../../utils/metaPixel";
 import usePageMeta from "../../hooks/usePageMeta";
@@ -611,6 +612,8 @@ export default function ProductDetails() {
           ) : (
             <p className="sf-alert">Sold out — check back soon.</p>
           )}
+
+          <WhatsAppAsk />
 
           {/* ==================================
               CUSTOMER BENEFITS

@@ -11,7 +11,7 @@ import { categoriesOf, useShopActions, useStoreProducts } from "../hooks/useStor
 import PosterCard from "../components/PosterCard";
 
 function Bikes() {
-  usePageMeta("Bike Accessories", "LED bike lights, phone mounts, indicators and riding gear for bikes in India.");
+  usePageMeta("Bike Accessories", "LED lights, angry eyes, projector lights and styling accessories for bikes and scooters in India.");
   const [activeCategory, setActiveCategory] = useState("All");
   const [sortBy, setSortBy] = useState("Popularity");
   const [currentPage, setCurrentPage] = useState(1);
@@ -90,8 +90,8 @@ function Bikes() {
 
           <p className="ag-bikes-hero-description">
             Explore premium bike accessories designed for safety, performance
-            and style. From helmets to riding gear, find everything your bike
-            needs.
+            and style. From LED lights to custom styling, find everything your
+            bike needs.
           </p>
 
           <div className="ag-bikes-hero-tag">RIDE WITHOUT LIMITS.</div>

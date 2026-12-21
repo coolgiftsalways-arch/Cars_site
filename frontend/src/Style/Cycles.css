@@ -747,32 +747,6 @@
    CART COUNT
 ========================================= */
 
-.ag-cycles-cart-count {
-     position: fixed;
-
-     right: 24px;
-     bottom: 25px;
-
-     z-index: 100;
-
-     width: 53px;
-     height: 53px;
-
-     display: flex;
-     align-items: center;
-     justify-content: center;
-     gap: 5px;
-
-     border-radius: 50%;
-
-     background: var(--cycles-lime);
-     color: #080a08;
-
-     box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
-
-     font-size: 12px;
-     font-weight: 900;
-}
 
 /* TOAST */
 
@@ -972,13 +946,6 @@
           font-size: 8px;
      }
 
-     .ag-cycles-cart-count {
-          right: 15px;
-          bottom: 18px;
-
-          width: 46px;
-          height: 46px;
-     }
 }
 
 /* =========================================

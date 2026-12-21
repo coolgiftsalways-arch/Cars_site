@@ -20,7 +20,7 @@ import { useApi } from "./useApi";
 import { rupees } from "../utils/format";
 
 const LOW_STOCK = 5;
-const PAGE_OF = { bike: "Bikes page", car: "Cars page", cycle: "Cycles page", universal: "All pages" };
+const PAGE_OF = { bike: "Bikes page", car: "Cars page", cycle: "Cycles page", universal: "All pages", gadget: "Shop only" };
 
 // Rows only move up and down while dragging.
 const lockToVertical = ({ transform }) => ({ ...transform, x: 0 });

@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { api, assetUrl } from "../api/client";
 import { useCart } from "../context/CartContext";
 
-const VEHICLE_LABEL = { bike: "Bike", car: "Car", cycle: "Cycle", universal: "Universal" };
+const VEHICLE_LABEL = { bike: "Bike Accessories", car: "Car Accessories", cycle: "Cycle Accessories", universal: "Universal Accessories", gadget: "Gadgets" };
 
 // Backend product → the shape the page cards expect.
 export function toCard(product) {
@@ -15,7 +15,7 @@ export function toCard(product) {
     slug: product.slug,
     name: product.name,
     description: product.shortDescription || "",
-    category: product.category?.name || `${VEHICLE_LABEL[product.vehicleType] || ""} Accessories`.trim(),
+    category: product.category?.name || VEHICLE_LABEL[product.vehicleType] || "Accessories",
     vehicleType: product.vehicleType,
     price: product.price,
     oldPrice,
@@ -31,7 +31,9 @@ export function toCard(product) {
 }
 
 // query: e.g. { vehicleType: "bike" } or { featured: "true" }. Returns null while loading.
-export function useStoreProducts(query, { fallbackToLatest = false } = {}) {
+// fallbackToLatest: when the query finds fewer than fillTo products (or none, without fillTo),
+// top the list up with the rest of the shop, so a store with 1 featured product still shows a full row.
+export function useStoreProducts(query, { fallbackToLatest = false, fillTo = 0 } = {}) {
   const [products, setProducts] = useState(null);
   const [error, setError] = useState("");
   const key = JSON.stringify(query);
@@ -41,8 +43,12 @@ export function useStoreProducts(query, { fallbackToLatest = false } = {}) {
     const load = (q) => api("/products", { query: { limit: 60, ...q }, signal: controller.signal });
     load(JSON.parse(key))
       .then(async (data) => {
-        // e.g. no featured products yet → show the newest instead.
-        const items = data.items.length || !fallbackToLatest ? data.items : (await load({})).items;
+        let items = data.items;
+        if (fallbackToLatest && items.length < Math.max(fillTo, 1)) {
+          const seen = new Set(items.map((item) => item.id));
+          const rest = (await load({})).items.filter((item) => !seen.has(item.id));
+          items = fillTo ? [...items, ...rest].slice(0, fillTo) : rest;
+        }
         setProducts(items.map(toCard));
         setError("");
       })
@@ -52,7 +58,7 @@ export function useStoreProducts(query, { fallbackToLatest = false } = {}) {
         setProducts([]);
       });
     return () => controller.abort();
-  }, [key, fallbackToLatest]);
+  }, [key, fallbackToLatest, fillTo]);
 
   return { products, error };
 }

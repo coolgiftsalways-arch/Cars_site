@@ -327,11 +327,14 @@ function ProductFormPage() {
                 <option value="car">Cars page only</option>
                 <option value="cycle">Cycles page only</option>
                 <option value="universal">All pages (Bikes, Cars and Cycles)</option>
+                <option value="gadget">Shop page only (not for a vehicle)</option>
               </select>
             </label>
             <p className="ad-muted ad-hint">
               {form.vehicleType === "universal"
                 ? "Universal: this product appears on the Bikes, Cars and Cycles pages. Pick one page if it only fits one vehicle."
+                : form.vehicleType === "gadget"
+                  ? "Shows only in the Shop (and on the home page if featured), not on the Bikes, Cars or Cycles pages. For desk gadgets, gifts and the like."
                 : form.vehicleType
                   ? `Appears on the ${form.vehicleType === "bike" ? "Bikes" : form.vehicleType === "car" ? "Cars" : "Cycles"} page (and in the Shop).`
                   : "Motorcycle parts → Bikes page. Car parts → Cars page. Only choose All pages if it fits every vehicle."}

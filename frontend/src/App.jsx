@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
@@ -27,7 +27,8 @@ import NotFound from "./Pages/Shop/NotFound";
 import { Contact, Faqs, PrivacyPolicy, ReturnsRefunds, ShippingPolicy, Terms } from "./Pages/Legal";
 import { setPageMeta } from "./hooks/usePageMeta";
 
-import AdminApp from "./Admin/AdminApp";
+// The admin panel loads only when someone opens /admin, so shoppers don't download it.
+const AdminApp = lazy(() => import("./Admin/AdminApp"));
 
 import "./index.css";
 
@@ -154,7 +155,14 @@ export default function App() {
       <Routes>
         {/* ADMIN */}
 
-        <Route path="/admin/*" element={<AdminApp />} />
+        <Route
+          path="/admin/*"
+          element={
+            <Suspense fallback={<div style={{ minHeight: "100vh", background: "#0b0d0a" }} />}>
+              <AdminApp />
+            </Suspense>
+          }
+        />
 
         {/* CUSTOMER WEBSITE */}
 
