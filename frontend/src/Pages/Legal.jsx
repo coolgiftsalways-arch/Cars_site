@@ -70,14 +70,28 @@ function Section({ heading, children }) {
   );
 }
 
+// Contact details: what is saved in Admin → Settings, else data/business.js.
+const whatsappText = (digits) => (/^91\d{10}$/.test(digits) ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}` : `+${digits}`);
+
+function useContact() {
+  const support = useStoreConfig()?.support || {};
+  const whatsapp = support.whatsapp || BUSINESS.whatsapp;
+  return {
+    email: support.email || BUSINESS.email,
+    whatsapp,
+    whatsappText: whatsapp === BUSINESS.whatsapp ? BUSINESS.phone : whatsappText(whatsapp),
+  };
+}
+
 function ContactLines() {
+  const contact = useContact();
   return (
     <ul className="legal-list">
       <li>
-        WhatsApp: <a href={`https://wa.me/${BUSINESS.whatsapp}`}>{BUSINESS.phone}</a>
+        WhatsApp: <a href={`https://wa.me/${contact.whatsapp}`}>{contact.whatsappText}</a>
       </li>
       <li>
-        Email: <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
+        Email: <a href={`mailto:${contact.email}`}>{contact.email}</a>
       </li>
       {BUSINESS.address && <li>Address: {BUSINESS.address}</li>}
     </ul>
@@ -85,6 +99,7 @@ function ContactLines() {
 }
 
 export function PrivacyPolicy() {
+  const contact = useContact();
   return (
     <LegalPage
       title="Privacy Policy"
@@ -135,7 +150,7 @@ export function PrivacyPolicy() {
       <Section heading="Your rights">
         <p>
           You can ask to see, correct or delete your personal information by emailing{" "}
-          <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>. We will reply within a reasonable time.
+          <a href={`mailto:${contact.email}`}>{contact.email}</a>. We will reply within a reasonable time.
         </p>
       </Section>
 
@@ -359,6 +374,7 @@ export function ReturnsRefunds() {
 }
 
 export function Contact() {
+  const contact = useContact();
   return (
     <LegalPage title="Contact Us" description={`Contact ${BUSINESS.brand} on WhatsApp, phone or email for orders, delivery and support.`}>
       <Section heading="Get in touch">
@@ -366,7 +382,7 @@ export function Contact() {
           The quickest way to reach us is WhatsApp. Please have your order number ready if your question is about an order.
         </p>
         <p>
-          <a className="legal-button" href={`https://wa.me/${BUSINESS.whatsapp}`} target="_blank" rel="noreferrer">
+          <a className="legal-button" href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noreferrer">
             Chat on WhatsApp
           </a>
         </p>
@@ -397,6 +413,7 @@ export function Contact() {
 }
 
 export function Faqs() {
+  const contact = useContact();
   const config = useStoreConfig();
   const upi = config?.payment?.upi;
   const cod = config?.payment?.cod;
@@ -457,8 +474,8 @@ export function Faqs() {
       q: "How do I reach you?",
       a: (
         <>
-          WhatsApp <a href={`https://wa.me/${BUSINESS.whatsapp}`}>{BUSINESS.phone}</a> or email{" "}
-          <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>.
+          WhatsApp <a href={`https://wa.me/${contact.whatsapp}`}>{contact.whatsappText}</a> or email{" "}
+          <a href={`mailto:${contact.email}`}>{contact.email}</a>.
         </>
       ),
     },

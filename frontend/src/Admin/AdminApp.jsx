@@ -16,6 +16,7 @@ import {
   LogOut,
   Menu,
   Package,
+  Settings as SettingsIcon,
   ShoppingBag,
   ShoppingCart,
   Star,
@@ -39,6 +40,7 @@ import Coupons from "./Coupons";
 import Customers from "./Customers";
 import Reviews from "./Reviews";
 import AbandonedCarts from "./AbandonedCarts";
+import StoreSettings from "./Settings";
 
 import { formatDate, rupees } from "../utils/format";
 
@@ -70,6 +72,7 @@ const NAV = [
   { to: "/admin/categories", label: "Categories", icon: FolderTree },
   { to: "/admin/customers", label: "Customers", icon: Users },
   { to: "/admin/reviews", label: "Reviews", icon: Star },
+  { to: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
 
 const NOTIFICATION_INTERVAL = 5000;
@@ -451,6 +454,8 @@ function AdminLayout() {
             <Route path="reviews" element={<Reviews />} />
 
             <Route path="abandoned" element={<AbandonedCarts />} />
+
+            <Route path="settings" element={<StoreSettings />} />
 
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>

@@ -70,6 +70,14 @@ After a `git push`, use **Deployments → Settings and redeploy** (or auto-deplo
    and check the DevTools console for "Content Security Policy" messages. If the policy blocks nothing you use, change
    the header name in `backend/app.js` from `Content-Security-Policy-Report-Only` to `Content-Security-Policy`.
 
+## Admin → Settings
+
+UPI discount, Cash on Delivery (on/off, discount, advance), delivery days, shipping charge, max quantity
+and the support email / phone / WhatsApp number can be changed in **Admin → Settings**. They take effect
+straight away, with no redeploy. The matching variables in `backend/.env` (or Hostinger's environment
+variables) are only the starting values: anything saved in the admin panel wins, and each field's
+**reset** link goes back to the `.env` value. Razorpay keys, the Meta keys and the admin login stay in `.env`.
+
 ## Shipway (couriers + tracking)
 
 1. In Shipway: Profile → Manage Profile → copy the **License Key**. Make sure a pickup warehouse is set as default.

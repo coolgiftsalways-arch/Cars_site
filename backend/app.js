@@ -18,6 +18,7 @@ import { UPLOAD_DIR } from "./middleware/uploadMiddleware.js";
 import abandonedCartRoutes from "./routes/abandonedCartRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import couponRoutes from "./routes/couponRoutes.js";
+import settingsRoutes from "./routes/settingsRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
@@ -95,6 +96,7 @@ export function createApp() {
   app.use("/api/reviews", reviewRoutes);
   app.use("/api/orders", orderRoutes);
   app.use("/api/coupons", couponRoutes);
+  app.use("/api/settings", settingsRoutes);
   app.use("/api/payments", paymentRoutes);
   app.use("/api/carts", abandonedCartRoutes);
   app.use("/api", notFoundHandler);

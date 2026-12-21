@@ -8,6 +8,7 @@ import User from "./models/User.js";
 import { startPaymentSweep } from "./services/paymentSweep.js";
 import { startTrackingSweep } from "./services/trackingSweep.js";
 import { backgroundIdle } from "./services/background.js";
+import { loadStoreSettings, startSettingsRefresh } from "./services/storeSettings.js";
 
 // Makes sure the ADMIN_EMAIL account exists, is an admin and uses
 // ADMIN_PASSWORD — backend/.env is the source of truth for the admin login.
@@ -82,6 +83,11 @@ async function main() {
   let stopping = false;
   connectWithRetry(() => stopping).then(async (connected) => {
     if (!connected) return;
+    // Settings saved in Admin → Settings (UPI discount, COD, delivery days…) override .env.
+    await loadStoreSettings()
+      .then(() => console.log("Store settings loaded (Admin → Settings over .env)"))
+      .catch((error) => console.warn("⚠ Store settings could not be loaded, using .env values:", error.message));
+    const stopSettings = startSettingsRefresh();
     await ensureAdmin().catch((error) => console.error("⚠ Could not check the admin account:", error.message));
     // Swaps the old "one review per user" index for "one review per order".
     await Review.syncIndexes().catch((error) => console.warn("⚠ Could not update review indexes:", error.message));
@@ -90,6 +96,7 @@ async function main() {
     stopSweep = () => {
       stopPayments();
       stopTracking();
+      stopSettings();
     };
   });
 
