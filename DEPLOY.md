@@ -46,9 +46,11 @@ After a `git push`, use **Deployments → Settings and redeploy** (or auto-deplo
   (events `payment.captured`, `payment.authorized`, `order.paid`, plus the old `payment_link.paid`,
   `payment_link.expired`, `payment_link.cancelled`). Use live keys (`rzp_live_...`).
   The webhook is a backup: the shop also confirms each payment itself.
-- **How customers pay (`RAZORPAY_FLOW`):** `popup` (default) opens Razorpay's payment window on the shop's own pay
-  page right after "Pay", with the customer's name, mobile and email already filled in and UPI apps first.
-  `link` goes back to the older Razorpay Payment Link page, which asks for mobile and email again.
+- **How customers pay (`RAZORPAY_FLOW`):** `link` (default) sends the customer to Razorpay's Payment Link page.
+  `popup` opens Razorpay's payment window on the shop's own pay page right after "Pay", with the customer's
+  name, mobile and email already filled in and UPI apps first. **Set `popup` only after Razorpay has approved
+  your domain** (Dashboard → Account & Settings → Business website details → "Additional Business
+  Website/App"). Until then Razorpay blocks every pop-up payment ("attempts from unregistered website").
 - **Cloudinary keys must be set.** Without them, uploads go to the server's disk and can be lost on a redeploy.
   Old local photos: run `npm run uploads:cloudinary --prefix backend` once.
 - Check https://yourdomain.com/api/health shows `{"ok":true,"db":true}`.

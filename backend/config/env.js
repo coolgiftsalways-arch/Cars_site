@@ -74,7 +74,10 @@ export const env = {
     upiOnly: bool("RAZORPAY_UPI_ONLY", false),
     // "popup" (default): the Razorpay payment window opens on our own page with the
     // customer's details already filled in. "link": the older Razorpay Payment Link page.
-    flow: str("RAZORPAY_FLOW", "popup").toLowerCase() === "link" ? "link" : "popup",
+    // "popup" only works once the shop's domain is approved in Razorpay
+    // (Account & Settings -> Business website details); until then Razorpay
+    // refuses those payments, so the payment-link page is the default.
+    flow: str("RAZORPAY_FLOW", "link").toLowerCase() === "popup" ? "popup" : "link",
     apiUrl: stripSlash(str("RAZORPAY_API_URL", "https://api.razorpay.com/v1")),
   },
 
